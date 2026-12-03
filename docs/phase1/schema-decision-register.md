@@ -13,8 +13,8 @@ Nothing below is a design; it is a list of what is **missing**. Status values: `
 | Providers cannot approve own listing or verification | ESTABLISHED | Handover |
 | Verification documents/records are private | ESTABLISHED | Handover |
 | Admin authority assigned server-side, never from `user_metadata` | ESTABLISHED | Handover |
-| profiles → auth user | IMPLIED | table name |
-| provider_profiles → profiles | IMPLIED | table name |
+| profiles → auth user | APPROVED DIRECTION | One-to-one Auth-linked application profile |
+| provider_profiles → profiles | APPROVED DIRECTION | One provider profile per Auth account in Phase 1 |
 | properties → provider, → location | IMPLIED | ownership rule; README area filter |
 | property_images → properties | IMPLIED | table name, ownership rule |
 | property_amenities ↔ properties × amenities (junction) | IMPLIED | table name |
@@ -57,3 +57,21 @@ For every table, all columns, data types, nullability, defaults, unique and chec
 ## 4. Storage
 
 Bucket names, public/private settings, size and MIME limits, path convention and storage policies are UNDECIDED. Known requirement: verification documents bucket must not be publicly readable.
+
+
+## 5. Owner-approved technical foundations (3 December 2026)
+
+- Separate private account/contact data (`profiles`) from deliberately public provider data (`provider_profiles`); the exact public-field allowlist remains to be defined.
+- One provider profile per Auth-linked account for Phase 1.
+- Public reads must use deliberately restricted views or equivalent narrow read interfaces, not broad table exposure.
+- Use UUID identifiers, UTC timestamps and explicit foreign keys. Apply restrictive deletion to sensitive/history-bearing records; any cascade must be explicitly justified.
+- Administrator privileges must use trusted server-managed authorization and must never derive from user-editable metadata. The exact provisioning mechanism remains a technical design item.
+- Retain the 11 established core tables; supporting views/functions/triggers/policies are documented separately and do not expand the core table inventory.
+
+## 6. Batch 2 proposals — pending owner approval
+
+- PNG location hierarchy: Province → District → Local-Level Government (LLG) → Ward, with optional locality/village/town stored as a separate discovery label. The official NSO census hierarchy supports Province → District → LLG → Ward → Census Unit; CityHaus should not treat village/locality as an administrative government level.
+- Listing structure: controlled accommodation category; numeric PGK amount with an explicit pricing basis; one independently enquirable accommodation offer per listing; separate listings for rooms that are priced/enquired independently.
+- Moderation approval and publication activation should be separate controls; public visibility requires both approved moderation and active publication.
+
+These Batch 2 proposals are not implementation authorization. See the specification's decision register for unresolved details.
