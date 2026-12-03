@@ -453,44 +453,49 @@ Rules:
 
 ### 6.10 `reports`
 
-**Purpose:** Record reports/complaints submitted about listings or providers.
+**Purpose:** Private reports and complaints about individual listings or providers.
 
 Proposed fields:
 - `id` — UUID primary key.
-- `property_id` — optional proposed target FK.
-- `provider_profile_id` — optional proposed target FK.
-- `reporter_profile_id` — nullable proposed FK for authenticated reporters; anonymous reporting identity needs a privacy design.
-- `reason_code` — proposed controlled reason.
-- `details` — proposed report description.
-- `status` — proposed moderation status.
-- `reviewed_by`, `reviewed_at` — proposed review metadata.
-- `created_at`, `updated_at`.
+- Target reference to one property or one provider profile; exact database constraint/representation to be finalized.
+- Optional reporter profile reference for authenticated reporters; anonymous reports do not require an account.
+- `reason_code`, optional explanation/details and status.
+- Trusted reviewer identity and review timestamps.
+- Created/updated timestamps.
 
-Rules:
-- Reports are not public.
-- Reporters should not gain access to internal moderation notes.
-- Providers should not be able to alter or delete reports about themselves.
-- Exact anonymous reporting support, reporter privacy, target types and workflow: **OPEN**.
+**OWNER APPROVED — Batch 7 (3 December 2026)**
+
+- Allow anonymous visitors and authenticated providers to report a property listing. Reports may target a listing or a provider.
+- Require a reason category and allow an optional explanation. Initial categories: false/misleading listing; suspected scam/fraud; incorrect pricing/availability claims; unsafe/unsuitable accommodation; inappropriate content; provider misconduct; other.
+- Adopt statuses `new`, `under_review`, `action_required`, `resolved`, and `dismissed`. Only trusted administrators may change review status or record the final outcome.
+- A report does not automatically suspend a listing or provider; moderation decisions remain a separate trusted-admin action.
+- Keep reporter contact details private. Do not disclose reporter identity to the reported provider. Anonymous reports must not collect unnecessary personal information.
+- Restrict report details and internal review information to authorized administrators. Reporters and providers do not gain access to private report records or internal moderation notes.
+- Reporting endpoints must be protected against abuse and must validate target and reason data server-side.
+
+Remaining details: optional reporter contact collection, anonymous-report abuse controls, target representation/constraints, notification policy and retention period.
 
 ### 6.11 `admin_audit_logs`
 
-**Purpose:** Append-only record of sensitive administrative actions.
+**Purpose:** Protected, append-only record of important privileged administrative actions.
 
 Proposed fields:
 - `id` — UUID primary key.
 - `actor_id` — trusted administrator identity.
-- `action` — action identifier.
-- `target_table` — affected entity type.
-- `target_id` — affected entity identifier.
-- `before_data`, `after_data` — optional structured change snapshots, subject to sensitive-data minimization.
-- `reason` — optional moderation reason.
-- `created_at` — immutable event timestamp.
+- `action` — stable action identifier.
+- `target_table` / `target_type` and `target_id` — affected record reference.
+- Optional non-sensitive context and moderation reason.
+- `created_at` — immutable UTC event timestamp.
 
-Rules:
-- Ordinary providers and anonymous visitors cannot read or write audit records.
-- Audit records must not be editable or deletable by ordinary application roles.
-- Only trusted server-side administrative operations may append records.
-- Exact retention, access, data minimization, and actor identity representation: **OPEN**.
+**OWNER APPROVED — Batch 7 (3 December 2026)**
+
+- Record important privileged actions, including provider verification decisions; listing approvals, rejections, suspensions and reinstatements; report decisions; administrator-access changes; and sensitive account/data-management actions.
+- Each event records actor, action, affected record, timestamp and relevant non-sensitive context.
+- Audit records are append-only for ordinary application users and administrators. Providers and anonymous visitors cannot read or modify them.
+- Restrict audit reading to authorized administrative roles. Only trusted server-side operations may append audit records.
+- Never record passwords, access tokens, identity documents or unnecessary personal data in audit entries.
+
+Remaining details: exact event catalogue/schema, immutable-write enforcement, narrowly scoped audit-reader roles, archival/deletion process and retention period must be defined before production.
 
 ## 7. Relationships and integrity
 
@@ -550,15 +555,9 @@ Possible states:
 
 These states describe communication workflow only. None means a booking is confirmed or paid. Exact state transitions and whether guests can check an enquiry using a secure token require approval.
 
-### 8.4 Report workflow proposal
+### 8.4 Report workflow (OWNER APPROVED — Batch 7)
 
-Possible states:
-- `open`
-- `under_review`
-- `actioned`
-- `dismissed`
-
-Only trusted moderators may change review outcomes. Exact reasons, target types and notifications require approval.
+Use statuses `new`, `under_review`, `action_required`, `resolved`, and `dismissed`. Only trusted administrators may change report-review status or record outcomes. A report does not itself suspend a property or provider; any moderation action is a separate administrator decision. The initial reason categories and reporter-privacy rules are recorded in section 6.10. Exact status transitions and notifications remain implementation details.
 
 ## 9. Row Level Security and permission requirements
 
@@ -575,8 +574,8 @@ The table below defines minimum security intent. It is not SQL and does not auth
 | Property amenities | Follow property visibility | Manage own property relationships | Administer |
 | Reservation requests | Submit only; no broad read | Read/respond only for own properties | Trusted administrative access |
 | Verification records | Denied | Own permitted submission/status view only, subject to approved privacy design | Trusted review access |
-| Reports | Submit only if anonymous reporting is approved; no read | No access to private reports about others | Trusted moderation access |
-| Admin audit logs | Denied | Denied | Restricted trusted access |
+| Reports | Submit a report; no read | Submit a report; no read of private reports | Trusted moderation access |
+| Admin audit logs | Denied | Denied | Restricted authorized administrative read; trusted server-side append only |
 
 Additional requirements:
 - Test Provider A against Provider B data for every provider-owned table.
@@ -591,18 +590,30 @@ Two logical storage categories are required by the Phase 1 handover:
 
 ### 10.1 Property images
 
-- Images associated with property listings.
-- Public delivery is allowed only for properties that satisfy approved + active publication rules.
-- Upload, replacement and deletion must be limited to the owning provider's permitted property.
-- Exact bucket name, object path, image formats, file size, count limits, transformation and moderation rules: **OPEN**.
+- Use the dedicated public Supabase Storage bucket `property-images` for public listing photographs only.
+- Object path: `<provider-profile-uuid>/<property-uuid>/<image-uuid>.<extension>`.
+- Only the authenticated owner of the parent property may upload, replace or delete images, using trusted ownership relationships.
+- Maximum 10 images per listing; 5 MiB each; JPEG, PNG and WebP only. Require useful alt text, one primary image and explicit display order.
+- Lock the image set while submitted for review. Changes to an approved listing's image set are material and trigger re-review and temporary public hiding.
+- Listing moderation governs image visibility. Define trusted content validation, abandoned-object cleanup and abuse controls before implementation.
 
 ### 10.2 Verification evidence
 
-- Private identity/business verification documents.
-- No public bucket or public object URLs.
-- Access limited to the relevant provider's permitted submission flow and trusted reviewers.
-- Use short-lived authorized access where a reviewer/provider must retrieve a file.
-- Exact bucket name, object path, file types, size limits, malware scanning and retention: **OPEN**.
+- Use the dedicated private Supabase Storage bucket `verification-evidence`; never make it publicly readable or expose public object URLs.
+- Separate individual and business evidence pathways.
+- Maximum 5 documents per submission; maximum 10 MiB per document; PDF, JPEG and PNG only.
+- Use UUID-based object paths and trusted provider ownership checks. Providers may access only their own permitted evidence; authorized reviewers retrieve evidence through short-lived signed URLs or equivalent controlled access.
+- Keep internal reviewer notes private. Providers see verification status and actionable feedback only.
+- Validate actual file content at a trusted boundary.
+- Define retention/deletion before production, including rejected/incomplete submissions and account closure; exact periods remain open pending legal/privacy and operational review.
+
+### 10.3 Administrative audit records
+
+- Audit records are protected and append-only for ordinary application users and administrators.
+- Providers and anonymous visitors have no read or write access.
+- Only trusted server-side operations append events; audit reading is restricted to authorized administrative roles.
+- Capture actor, action, affected record, timestamp and non-sensitive context for the important privileged actions listed in section 6.11.
+- Define event schema, archival/deletion controls and retention period before production. Never log credentials, tokens, identity documents or unnecessary personal data.
 
 ## 11. Data protection and privacy
 
@@ -709,8 +720,8 @@ These decisions were not recoverable from the retained records. They must be res
 | O-11 | Enquiry spam prevention and personal-data retention | OWNER APPROVED — server-side rate limits, honeypot/equivalent bot detection, server-side validation; no paid CAPTCHA/SMS requirement; define retention and controlled deletion/anonymization before production; exact thresholds/periods remain open |
 | O-12 | Verification evidence types, statuses, reviewer workflow and retention | OWNER APPROVED — separate individual/business pathways; statuses not_submitted, pending, action_required, verified, rejected, expired; administrator-controlled outcomes; provider-visible actionable feedback, private reviewer notes; audit records; retention/deletion policy required before production (period OPEN) |
 | O-13 | Verification document bucket and authorized retrieval rules | OWNER APPROVED — private `verification-evidence` bucket; UUID paths; owner-scoped provider access and authorized short-lived reviewer retrieval; maximum 5 documents/submission, 10 MiB each, PDF/JPEG/PNG only |
-| O-14 | Report target types, anonymous reporting and report workflow | OPEN |
-| O-15 | Audit event schema, retention and authorized readers | OPEN |
+| O-14 | Report target types, anonymous reporting and report workflow | OWNER APPROVED — anonymous and authenticated users may report listings/providers; controlled reason categories; statuses new/under_review/action_required/resolved/dismissed; trusted-admin outcomes; reporter identity private; no automatic suspension |
+| O-15 | Audit event schema, retention and authorized readers | PARTIALLY OWNER APPROVED — important privileged actions audited; actor/action/target/timestamp/non-sensitive context; append-only for ordinary roles/admins; read restricted to authorized admins; no secrets/sensitive documents; exact schema, retention and archival/deletion remain open |
 | O-16 | Trusted administrator provisioning/authorization mechanism | OWNER APPROVED — trusted server-managed authorization; never user-editable metadata. Exact provisioning mechanism to be designed securely |
 | O-17 | UUID and timestamp conventions, soft deletion and FK delete behavior | OWNER APPROVED — UUID identifiers, UTC timestamps, explicit foreign keys; restrictive deletion for sensitive/history-bearing records, with any cascade explicitly justified |
 | O-18 | PostgreSQL extensions, geospatial search and indexing approach | OPEN |
