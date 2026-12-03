@@ -129,3 +129,15 @@ Remaining technical details: trusted upload validation/content inspection, clean
 - Never put passwords, access tokens, identity documents or unnecessary personal data in audit entries.
 - Define audit retention and secure archival/deletion before production. Exact event schema, reader-role design, archival controls and retention period remain open.
 - Approval is documentation-only; no database migration, hosted changes, deployment or merge is authorized.
+
+
+## 11. Batch 8 owner approval — 3 December 2026
+
+- Authorized administrators maintain the official Province → District → Local-Level Government (LLG) → Ward location directory. Providers select from approved records and cannot create or modify administrative hierarchy entries.
+- Optional village, settlement, suburb or town names are separate locality/search labels, not administrative levels.
+- Providers may request corrections or report missing locations; only authorized administrators change the official directory.
+- Property geographic coordinates (latitude/longitude) are optional and must not be a prerequisite for listing creation or publication.
+- Authorized administrators maintain the controlled amenities catalogue. Providers select approved active amenities and cannot create arbitrary or duplicate catalogue entries; attachment is limited to their own properties.
+- Use standard PostgreSQL capabilities for initial location search/filtering. Consider PostGIS only if demonstrated radius-search or distance-sorting requirements justify the added complexity.
+- Remaining details: authoritative location dataset and import/matching process, coordinate validation/geocoding, correction-request workflow, initial amenity values/localization, and query/index design.
+- Approval is documentation-only; no location-data import, database migration, hosted change, deployment or merge is authorized.
