@@ -153,3 +153,12 @@ This does not mean the entire reconstructed specification is approved. Batch 2 (
 The owner approved all five Batch 2 recommendations. The reconstructed draft now records: (1) Province → District → LLG → Ward, with optional locality stored separately; (2) the ten-category initial accommodation catalogue; (3) PGK with explicit pricing bases; (4) one independently enquirable offer per listing, with separately priced rooms represented separately; and (5) separate administrator moderation approval and provider-controlled active/inactive publication, both required for public visibility.
 
 These approvals resolve the corresponding high-level product decisions only. Exact moderation states/transitions, category-specific required fields, capacity rules, location-directory source/maintenance, coordinate policy and provider edit rules remain open. Batch 3 is the next review; no schema implementation or hosted migration is authorized.
+
+
+### Batch 3 owner approval — 3 December 2026
+
+The owner approved all Batch 3 recommendations: separate administrator-controlled moderation states (`draft`, `submitted`, `approved`, `rejected`, `suspended`) from provider-controlled active/inactive publication; controlled submission, withdrawal, rejection/resubmission, suspension and reinstatement transitions; and field-based edit permissions. Material changes to an approved listing require review and the listing is hidden during that review. The owner selected this simpler Phase 1 approach rather than retaining a previous approved public snapshot. Non-material field classification, exact appeal handling and race-condition behavior remain to be specified. The established 11-table inventory is not expanded by this approval.
+
+### Batch 4 — property image storage and publication security (PROPOSED; awaiting owner approval)
+
+The reconstructed draft now proposes a dedicated public `property-images` bucket for listing photographs only; a UUID-based provider/property/image path; owner-only mutations; maximum 10 images per listing and 5 MiB per image; JPEG, PNG and WebP only; locking the image set while submitted; and treating image-set changes after approval as material changes that hide the listing during review. The proposal explicitly excludes private verification evidence from this bucket and notes that public-bucket objects are retrievable by anyone with the URL. No storage bucket, policy, migration or hosted resource has been created. Batch 4 requires owner approval or revision before these rules become binding.
