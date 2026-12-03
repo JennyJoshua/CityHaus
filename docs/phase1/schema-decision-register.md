@@ -68,13 +68,13 @@ Bucket names, public/private settings, size and MIME limits, path convention and
 - Administrator privileges must use trusted server-managed authorization and must never derive from user-editable metadata. The exact provisioning mechanism remains a technical design item.
 - Retain the 11 established core tables; supporting views/functions/triggers/policies are documented separately and do not expand the core table inventory.
 
-## 6. Batch 2 proposals — pending owner approval
+## 6. Batch 2 owner approval — 3 December 2026
 
 - PNG location hierarchy: Province → District → Local-Level Government (LLG) → Ward, with optional locality/village/town stored as a separate discovery label. The official NSO census hierarchy supports Province → District → LLG → Ward → Census Unit; CityHaus should not treat village/locality as an administrative government level.
 - Listing structure: controlled accommodation category; numeric PGK amount with an explicit pricing basis; one independently enquirable accommodation offer per listing; separate listings for rooms that are priced/enquired independently.
 - Moderation approval and publication activation should be separate controls; public visibility requires both approved moderation and active publication.
 
-These Batch 2 proposals are not implementation authorization. See the specification's decision register for unresolved details.
+These Batch 2 decisions are owner-approved directions, not implementation authorization. Category-specific required fields, capacity rules, location-directory ownership/source data and detailed field constraints remain open.
 
 
 ## 7. Batch 4 owner approval — 3 December 2026
