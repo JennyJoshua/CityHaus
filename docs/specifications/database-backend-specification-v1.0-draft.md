@@ -143,7 +143,9 @@ Rules:
 - One application profile per Auth user.
 - The client cannot assign itself administrator privileges.
 - Do not make private contact information public by exposing this table.
-- Exact profile fields, account statuses and deletion behavior: **OPEN**.
+- Private account/contact fields are held on `profiles`; intentionally public provider identity/contact fields are held separately on `provider_profiles`. **APPROVED DIRECTION**.
+- Phase 1 permits one provider profile per Auth-linked `profiles` row. **APPROVED DIRECTION**.
+- Exact field names, account statuses and field-by-field exposure remain subject to schema review.
 
 ### 6.2 `provider_profiles`
 
@@ -165,7 +167,8 @@ Rules:
 - Provider type cannot be changed by arbitrary client updates after registration without a trusted process.
 - Providers cannot write verification status.
 - Only explicitly approved public fields may be exposed to anonymous users.
-- Exact fields and whether one user may have multiple provider profiles: **OPEN**.
+- One provider profile per Auth-linked account in Phase 1. **APPROVED DIRECTION**.
+- Exact field names and public-field allowlist remain to be specified.
 
 ### 6.3 `locations`
 
@@ -184,7 +187,8 @@ Proposed fields:
 Rules:
 - Public users may need to read active location values for search filters.
 - Provider-submitted property locations must resolve to valid location records or follow an owner-approved custom-location process.
-- Exact hierarchy (province, district, LLG, town/locality), coordinate policy, and who maintains the directory: **OPEN**.
+- **Batch 2 proposal — not yet approved:** use the PNG administrative hierarchy Province → District → Local-Level Government (LLG) → Ward, with a separate optional locality/village/town label for property discovery. This follows the national statistical hierarchy; locality labels must not be mistaken for an administrative level.
+- Coordinate policy and directory-maintenance responsibility remain open pending owner review.
 
 ### 6.4 `properties`
 
@@ -213,7 +217,10 @@ Rules:
 - Anonymous users may read only approved and active listings.
 - Draft, rejected, suspended, and archived listings must not be visible publicly.
 - Public property reads must not reveal private provider, moderation, or verification fields.
-- Whether approval and active publication are separate fields, exact statuses, listing types, pricing units, capacity rules and edit-after-approval behavior: **OPEN**.
+- **Batch 2 proposal — not yet approved:** model moderation approval separately from provider-controlled publication activation; public visibility requires both an approved moderation decision and active publication.
+- **Batch 2 proposal — not yet approved:** use a controlled accommodation category, a numeric PGK price and an explicit pricing basis (for example per night, per month, per person/night, per room/night, per stay, or quote on request).
+- **Batch 2 proposal — not yet approved:** one listing represents one independently enquirable accommodation offer; separately priced rooms should be separate listings.
+- Exact status transitions, category values, pricing basis values, capacity rules and edit-after-approval behavior remain open pending owner review.
 
 ### 6.5 `property_images`
 
@@ -472,7 +479,7 @@ Two logical storage categories are required by the Phase 1 handover:
 ## 11. Data protection and privacy
 
 - Collect only data necessary for provider onboarding, property discovery, enquiries, moderation and verification.
-- Public property responses must be deliberately shaped; do not expose whole rows containing private fields.
+- Public property responses must use deliberately shaped restricted views (or an equivalent narrow read interface); do not expose whole rows containing private fields. **APPROVED DIRECTION**.
 - Guest enquiry details are private and accessible only to the intended provider and authorized administrators.
 - Verification documents and sensitive review notes are private.
 - Avoid placing secrets, identity documents or unnecessary personal data in logs.
@@ -561,10 +568,10 @@ These decisions were not recoverable from the retained records. They must be res
 
 | ID | Decision required | Current state |
 |---|---|---|
-| O-01 | Exact provider profile fields and public/private field list | OPEN |
-| O-02 | Whether one Auth account may own multiple provider profiles | OPEN |
-| O-03 | Exact PNG location hierarchy and who maintains it | OPEN |
-| O-04 | Property types, required fields, pricing units and capacity rules | OPEN |
+| O-01 | Exact provider profile fields and public/private field list | OPEN — architecture approved: private account/contact data separated from deliberately public provider data; field allowlist still required |
+| O-02 | Whether one Auth account may own multiple provider profiles | APPROVED — one provider profile per Auth account for Phase 1 |
+| O-03 | Exact PNG location hierarchy and who maintains it | PROPOSED — Province → District → LLG → Ward, plus separate optional locality label; owner approval and directory-maintenance decision pending |
+| O-04 | Property types, required fields, pricing units and capacity rules | PROPOSED — controlled accommodation category, explicit PGK pricing basis, one independently enquirable offer per listing; owner approval pending |
 | O-05 | Exact property moderation statuses and transitions | OPEN |
 | O-06 | Whether moderation approval and active publication are separate controls | OPEN |
 | O-07 | Provider edit rules after property submission/approval | OPEN |
@@ -576,8 +583,8 @@ These decisions were not recoverable from the retained records. They must be res
 | O-13 | Verification document bucket and authorized retrieval rules | OPEN |
 | O-14 | Report target types, anonymous reporting and report workflow | OPEN |
 | O-15 | Audit event schema, retention and authorized readers | OPEN |
-| O-16 | Trusted administrator provisioning/authorization mechanism | OPEN |
-| O-17 | UUID and timestamp conventions, soft deletion and FK delete behavior | OPEN |
+| O-16 | Trusted administrator provisioning/authorization mechanism | APPROVED — trusted server-managed authorization; never user-editable metadata. Exact provisioning mechanism to be designed securely |
+| O-17 | UUID and timestamp conventions, soft deletion and FK delete behavior | APPROVED — UUID identifiers, UTC timestamps, explicit foreign keys; restrictive deletion for sensitive/history-bearing records, with any cascade explicitly justified |
 | O-18 | PostgreSQL extensions, geospatial search and indexing approach | OPEN |
 | O-19 | Auth settings and provider sign-in method for hosted deployment | OPEN |
 | O-20 | Data retention, account closure and privacy handling | OPEN |
