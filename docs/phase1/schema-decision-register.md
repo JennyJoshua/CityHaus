@@ -102,3 +102,17 @@ Remaining technical details: trusted upload validation/content inspection, clean
 - Privileged verification actions require protected audit records.
 - Define retention/deletion before production, including rejected/incomplete submissions and account closure. Do not set a fixed period until PNG legal/privacy and operational requirements are reviewed.
 - Approval authorizes documentation only, not bucket creation, storage policies, migrations, hosted changes or deployment.
+
+
+## 9. Batch 6 owner approval — 3 December 2026
+
+- Anonymous visitors may submit enquiries without registration. Required fields: guest name, at least one contact method (email or phone), requested check-in/check-out dates, guest count and message.
+- Each enquiry is linked to one property and its owning provider; recipient ownership is derived from trusted property relationships.
+- Enquiry statuses: `new`, `viewed`, `responded`, `closed`, `spam`. Providers may access/manage only enquiries for their own properties; administrators have authorized support/moderation access.
+- Providers may respond through their authenticated workspace. Responses record sender and timestamp and do not confirm a booking, guarantee availability, lock inventory or process payment.
+- Guests receive secure read-back of enquiry and provider response without accounts, using an unguessable token with only a protected representation stored. No predictable-ID or public-search access.
+- Guest contact details, messages and responses remain private.
+- Apply server-side rate limits, honeypot/equivalent bot detection and server-side validation of dates, guest count, message length and contact details. No paid CAPTCHA or SMS dependency is required in Phase 1.
+- Define retention and controlled deletion/anonymization before production; preserve necessary audit evidence and avoid unnecessary personal data in logs. Important administrative enquiry actions are audited.
+- Remaining details include date semantics, token lifecycle/delivery, rate thresholds, duplicate detection, response editing, status transition specifics and retention periods.
+- Approval is documentation-only; it does not authorize database migrations, hosted changes, deployment or merge.
