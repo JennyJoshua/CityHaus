@@ -280,9 +280,9 @@ The owner approved all Batch 3 recommendations, including the conservative rule 
 
 The owner selected the simpler Phase 1 approach: hide the listing during material-change review rather than retain a previous approved version. Do not add revision/snapshot tables or silently expand the established 11-table inventory. Exact appeal handling, withdrawal race handling and field-by-field materiality classification remain implementation details to be specified and tested.
 
-### Batch 4 review proposal — property image storage and publication security (NOT YET APPROVED)
+### Batch 4 — property image storage and publication security (OWNER APPROVED — 3 December 2026)
 
-The following is a conservative Phase 1 proposal for the `property_images` table and Supabase Storage. It is not implementation authority.
+The owner approved all five Batch 4 recommendations. The following are binding Phase 1 directions for the `property_images` table and Supabase Storage. Exact trusted upload-validation implementation, cleanup schedule and optimization/derivative processing remain technical design details.
 
 **A. Bucket and visibility**
 
@@ -312,9 +312,9 @@ The following is a conservative Phase 1 proposal for the `property_images` table
 - Define a cleanup process for abandoned uploads, replaced files and deleted listings. Do not use broad cascading deletion where it would destroy audit/history evidence.
 - Apply rate/abuse controls at the trusted upload boundary; RLS and Storage policies must deny cross-provider object access for mutations.
 
-**E. Decisions still open**
+**E. Approved directions and remaining technical details**
 
-Owner confirmation is requested for the bucket's public-read trade-off, path convention, image count/size/type limits, image-set locking/review behavior, and the rule that listing approval covers its image set. The exact trusted upload-validation mechanism, cleanup schedule, thumbnail/derivative processing and image optimization are not yet selected.
+The owner approved: the public `property-images` bucket exclusively for public listing photographs; provider/property/image UUID path convention; owner-only mutations; maximum 10 images per listing and 5 MiB per image; JPEG, PNG and WebP only; required alt text, one primary image and explicit order; image-set locking while submitted; and treating image-set changes after approval as material changes that hide the listing during review. Verification evidence remains excluded and must use a separately designed private storage boundary. The exact trusted upload-validation implementation, cleanup schedule, thumbnail/derivative processing and image optimization remain technical design details. No bucket or hosted resource is created by this approval.
 
 ### 6.5 `property_images`
 
@@ -336,7 +336,7 @@ Rules:
 - Proposed limits: 10 images per listing; 5 MiB per image; JPEG, PNG and WebP only.
 - Proposed path: `<provider-profile-uuid>/<property-uuid>/<image-uuid>.<extension>`.
 - Public display must be tied to an eligible public listing; image mutations must follow the parent listing's moderation state.
-- **Batch 4 proposal (not yet approved):** see the storage, upload, review and cleanup proposal above.
+- **OWNER APPROVED (Batch 4):** use the dedicated public `property-images` bucket for listing photographs only; path `<provider-profile-uuid>/<property-uuid>/<image-uuid>.<extension>`; owner-only mutations; maximum 10 images per listing and 5 MiB per image; JPEG/PNG/WebP only; required alt text, one primary image and explicit display order; lock image set during submission review; and treat image-set changes on approved listings as material changes requiring re-review and temporary public hiding. Verification evidence must not be stored in this bucket.
 
 ### 6.6 `amenities`
 
