@@ -16,6 +16,21 @@
 
 ---
 
+## Owner approval record — 3 December 2026
+
+The owner approved the following Batch 1 technical recommendations. These are binding Phase 1 architectural directions; exact field definitions and implementation details remain subject to the remaining specification review.
+
+| Decision | Approved direction | Status |
+|---|---|---|
+| O-01 | Separate private account/contact information from deliberately public provider information. Public access must use a narrow, explicitly approved field allowlist. | OWNER APPROVED |
+| O-02 | One provider profile per Supabase Auth account in Phase 1. | OWNER APPROVED |
+| O-16 | Administrator authorization must be trusted and server-managed; never derive administrator powers from user-editable metadata. | OWNER APPROVED |
+| O-17 | Use UUID identifiers, UTC timestamps and explicit foreign keys. Restrict deletion of sensitive/history-bearing records; any cascade must be explicitly justified. | OWNER APPROVED |
+
+The owner also approved the use of deliberately restricted public read interfaces (such as narrow views with appropriate invoker security or equivalent restricted interfaces), rather than unrestricted anonymous access to whole provider/property tables.
+
+This approval does not authorize schema implementation, hosted database changes, production deployment or merging PR #2. The remaining product and security decisions must be reviewed before the schema is frozen.
+
 ## 1. Purpose
 
 Define the product-facing backend requirements, database architecture, data model, access control, storage, workflows, and acceptance criteria for the first CityHaus database foundation.
@@ -568,8 +583,8 @@ These decisions were not recoverable from the retained records. They must be res
 
 | ID | Decision required | Current state |
 |---|---|---|
-| O-01 | Exact provider profile fields and public/private field list | OPEN — architecture approved: private account/contact data separated from deliberately public provider data; field allowlist still required |
-| O-02 | Whether one Auth account may own multiple provider profiles | APPROVED — one provider profile per Auth account for Phase 1 |
+| O-01 | Exact provider profile fields and public/private field list | OWNER APPROVED — private account/contact data separated from deliberately public provider data; exact field allowlist still required |
+| O-02 | Whether one Auth account may own multiple provider profiles | OWNER APPROVED — one provider profile per Auth account for Phase 1 |
 | O-03 | Exact PNG location hierarchy and who maintains it | PROPOSED — Province → District → LLG → Ward, plus separate optional locality label; owner approval and directory-maintenance decision pending |
 | O-04 | Property types, required fields, pricing units and capacity rules | PROPOSED — controlled accommodation category, explicit PGK pricing basis, one independently enquirable offer per listing; owner approval pending |
 | O-05 | Exact property moderation statuses and transitions | OPEN |
@@ -583,8 +598,8 @@ These decisions were not recoverable from the retained records. They must be res
 | O-13 | Verification document bucket and authorized retrieval rules | OPEN |
 | O-14 | Report target types, anonymous reporting and report workflow | OPEN |
 | O-15 | Audit event schema, retention and authorized readers | OPEN |
-| O-16 | Trusted administrator provisioning/authorization mechanism | APPROVED — trusted server-managed authorization; never user-editable metadata. Exact provisioning mechanism to be designed securely |
-| O-17 | UUID and timestamp conventions, soft deletion and FK delete behavior | APPROVED — UUID identifiers, UTC timestamps, explicit foreign keys; restrictive deletion for sensitive/history-bearing records, with any cascade explicitly justified |
+| O-16 | Trusted administrator provisioning/authorization mechanism | OWNER APPROVED — trusted server-managed authorization; never user-editable metadata. Exact provisioning mechanism to be designed securely |
+| O-17 | UUID and timestamp conventions, soft deletion and FK delete behavior | OWNER APPROVED — UUID identifiers, UTC timestamps, explicit foreign keys; restrictive deletion for sensitive/history-bearing records, with any cascade explicitly justified |
 | O-18 | PostgreSQL extensions, geospatial search and indexing approach | OPEN |
 | O-19 | Auth settings and provider sign-in method for hosted deployment | OPEN |
 | O-20 | Data retention, account closure and privacy handling | OPEN |
