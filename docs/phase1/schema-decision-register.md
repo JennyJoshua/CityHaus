@@ -90,3 +90,15 @@ The owner approved the property image storage and publication security recommend
 - Cleanup of abandoned/replaced/deleted objects and upload abuse controls must be designed without broad destructive cascades.
 
 Remaining technical details: trusted upload validation/content inspection, cleanup schedule, optimization and derivatives. This approval authorizes documentation only, not creation of a hosted bucket, policies, migrations or deployment.
+
+
+## 8. Batch 5 owner approval — 3 December 2026
+
+- Individual and business providers have separate verification evidence pathways. Individual evidence may include identity and authority to offer accommodation; business evidence may include registration and authority to represent the business. Exact checklists and acceptable alternatives remain to be defined.
+- Adopt verification statuses: `not_submitted`, `pending`, `action_required`, `verified`, `rejected`, `expired`. Only trusted administrators control review outcomes and status changes.
+- Providers can see status and actionable feedback; internal reviewer notes and evidence remain private.
+- Use a dedicated private Supabase Storage bucket `verification-evidence`, UUID-based paths, provider-owner-scoped access and short-lived authorized reviewer retrieval. Never expose public object URLs.
+- Maximum 5 documents per submission, 10 MiB each, PDF/JPEG/PNG only; validate actual file content at a trusted boundary.
+- Privileged verification actions require protected audit records.
+- Define retention/deletion before production, including rejected/incomplete submissions and account closure. Do not set a fixed period until PNG legal/privacy and operational requirements are reviewed.
+- Approval authorizes documentation only, not bucket creation, storage policies, migrations, hosted changes or deployment.
