@@ -31,6 +31,21 @@ The owner also approved the use of deliberately restricted public read interface
 
 This approval does not authorize schema implementation, hosted database changes, production deployment or merging PR #2. The remaining product and security decisions must be reviewed before the schema is frozen.
 
+
+### Batch 2 — PNG locations and property listing structure (OWNER APPROVED — 3 December 2026)
+
+The owner approved all five Batch 2 recommendations. They are binding Phase 1 product/schema directions, while exact columns, constraints, reference-data sourcing and workflow transitions remain subject to the remaining review.
+
+| Decision | Approved direction | Status |
+|---|---|---|
+| O-03 | Use Province → District → Local-Level Government (LLG) → Ward as the PNG administrative hierarchy. Store optional village, settlement, suburb, town or neighbourhood as a separate locality label, not as an administrative level. | OWNER APPROVED |
+| O-04a | Use a controlled initial accommodation-category catalogue: Hotel, Guesthouse, Lodge, Resort, Apartment, House, Private room, Hostel, Homestay, and Campsite / eco-stay. | OWNER APPROVED |
+| O-04b | Use PGK initially and require an explicit pricing basis: per night, per room/night, per person/night, per month, per stay, or quote on request. | OWNER APPROVED |
+| O-04c | One listing represents one independently enquirable accommodation offer. Separately priced rooms must be represented as separate listings. | OWNER APPROVED |
+| O-06 | Keep administrator moderation approval separate from provider-controlled active/inactive publication. Public visibility requires both an approved moderation decision and active publication, plus an eligible provider/listing. | OWNER APPROVED |
+
+The owner has not yet approved location-directory maintenance responsibility, exact location source data, coordinate policy, all category-specific required fields, capacity constraints, or the detailed moderation transitions and provider edit rules.
+
 ## 1. Purpose
 
 Define the product-facing backend requirements, database architecture, data model, access control, storage, workflows, and acceptance criteria for the first CityHaus database foundation.
@@ -202,8 +217,8 @@ Proposed fields:
 Rules:
 - Public users may need to read active location values for search filters.
 - Provider-submitted property locations must resolve to valid location records or follow an owner-approved custom-location process.
-- **Batch 2 proposal — not yet approved:** use the PNG administrative hierarchy Province → District → Local-Level Government (LLG) → Ward, with a separate optional locality/village/town label for property discovery. This follows the national statistical hierarchy; locality labels must not be mistaken for an administrative level.
-- Coordinate policy and directory-maintenance responsibility remain open pending owner review.
+- **OWNER APPROVED (Batch 2):** use Province → District → Local-Level Government (LLG) → Ward as the PNG administrative hierarchy, with an optional village/settlement/suburb/town/neighbourhood locality label stored separately rather than treated as an administrative level.
+- Location-directory maintenance responsibility, authoritative source data, coordinate policy and validation rules remain OPEN.
 
 ### 6.4 `properties`
 
@@ -232,10 +247,11 @@ Rules:
 - Anonymous users may read only approved and active listings.
 - Draft, rejected, suspended, and archived listings must not be visible publicly.
 - Public property reads must not reveal private provider, moderation, or verification fields.
-- **Batch 2 proposal — not yet approved:** model moderation approval separately from provider-controlled publication activation; public visibility requires both an approved moderation decision and active publication.
-- **Batch 2 proposal — not yet approved:** use a controlled accommodation category, a numeric PGK price and an explicit pricing basis (for example per night, per month, per person/night, per room/night, per stay, or quote on request).
-- **Batch 2 proposal — not yet approved:** one listing represents one independently enquirable accommodation offer; separately priced rooms should be separate listings.
-- Exact status transitions, category values, pricing basis values, capacity rules and edit-after-approval behavior remain open pending owner review.
+- **OWNER APPROVED (Batch 2):** moderation approval is separate from provider-controlled active/inactive publication. Public visibility requires an approved moderation decision and active publication, plus an eligible provider/listing.
+- **OWNER APPROVED (Batch 2):** use the controlled initial accommodation categories Hotel, Guesthouse, Lodge, Resort, Apartment, House, Private room, Hostel, Homestay, and Campsite / eco-stay.
+- **OWNER APPROVED (Batch 2):** PGK is the initial currency, with an explicit pricing basis: per night, per room/night, per person/night, per month, per stay, or quote on request.
+- **OWNER APPROVED (Batch 2):** one listing represents one independently enquirable accommodation offer; separately priced rooms are separate listings.
+- Exact moderation states/transitions, category-specific required fields, capacity rules, provider edit-after-submission behavior, location directory maintenance/source data and coordinate policy remain OPEN.
 
 ### 6.5 `property_images`
 
@@ -585,10 +601,10 @@ These decisions were not recoverable from the retained records. They must be res
 |---|---|---|
 | O-01 | Exact provider profile fields and public/private field list | OWNER APPROVED — private account/contact data separated from deliberately public provider data; exact field allowlist still required |
 | O-02 | Whether one Auth account may own multiple provider profiles | OWNER APPROVED — one provider profile per Auth account for Phase 1 |
-| O-03 | Exact PNG location hierarchy and who maintains it | PROPOSED — Province → District → LLG → Ward, plus separate optional locality label; owner approval and directory-maintenance decision pending |
-| O-04 | Property types, required fields, pricing units and capacity rules | PROPOSED — controlled accommodation category, explicit PGK pricing basis, one independently enquirable offer per listing; owner approval pending |
-| O-05 | Exact property moderation statuses and transitions | OPEN |
-| O-06 | Whether moderation approval and active publication are separate controls | OPEN |
+| O-03 | Exact PNG location hierarchy and who maintains it | OWNER APPROVED — Province → District → LLG → Ward, plus separate optional locality label. Directory-maintenance responsibility and authoritative source data remain OPEN |
+| O-04 | Property types, required fields, pricing units and capacity rules | PARTIALLY OWNER APPROVED — ten controlled accommodation categories, PGK pricing bases and one independently enquirable offer per listing approved; category-specific required fields and capacity rules remain OPEN |
+| O-05 | Exact property moderation statuses and transitions | OPEN — separation of moderation from publication approved under O-06; exact states/transitions remain to be reviewed in Batch 3 |
+| O-06 | Whether moderation approval and active publication are separate controls | OWNER APPROVED — independent moderation approval and provider active/inactive publication; both required for public visibility |
 | O-07 | Provider edit rules after property submission/approval | OPEN |
 | O-08 | Property image bucket, limits, formats, paths and moderation | OPEN |
 | O-09 | Exact enquiry fields, date rules and guest contact requirements | OPEN |
