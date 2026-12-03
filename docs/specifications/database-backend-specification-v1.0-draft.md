@@ -217,8 +217,12 @@ Proposed fields:
 Rules:
 - Public users may need to read active location values for search filters.
 - Provider-submitted property locations must resolve to valid location records or follow an owner-approved custom-location process.
-- **OWNER APPROVED (Batch 2):** use Province → District → Local-Level Government (LLG) → Ward as the PNG administrative hierarchy, with an optional village/settlement/suburb/town/neighbourhood locality label stored separately rather than treated as an administrative level.
-- Location-directory maintenance responsibility, authoritative source data, coordinate policy and validation rules remain OPEN.
+- **OWNER APPROVED (Batch 2):** use Province → District → Local-Level Government (LLG) → Ward as the PNG administrative hierarchy. Village, settlement, suburb or town names are optional locality/search labels, not administrative levels.
+- **OWNER APPROVED (Batch 8):** authorized administrators maintain the official location directory; providers select from approved location records and cannot create or alter administrative hierarchy records.
+- **OWNER APPROVED (Batch 8):** optional village, settlement, suburb or town locality labels are stored separately from the administrative hierarchy and may be used as searchable labels.
+- **OWNER APPROVED (Batch 8):** providers may submit correction requests or report missing locations, but only authorized administrators may change the official directory.
+- **OWNER APPROVED (Batch 8):** geographic coordinates are optional for properties; a listing must not be blocked solely because coordinates are unavailable.
+- Authoritative source dataset, import/matching process, coordinate validation/geocoding and correction-request workflow details remain OPEN.
 
 ### 6.4 `properties`
 
@@ -227,11 +231,12 @@ Rules:
 Proposed fields:
 - `id` — UUID primary key.
 - `provider_profile_id` — proposed FK to `provider_profiles.id`.
-- `location_id` — proposed FK to `locations.id`.
+- `location_id` — proposed FK to `locations.id`, selected from the approved directory.
+- `locality_label` — proposed optional village, settlement, suburb or town label, separate from administrative location records.
 - `title`, `description` — proposed listing content.
 - `property_type` — proposed controlled classification.
 - `address_text` — proposed optional address/area description.
-- `latitude`, `longitude` — proposed optional map coordinates.
+- `latitude`, `longitude` — optional geographic coordinates; not required for listing creation or publication.
 - `price_amount` — proposed numeric amount.
 - `currency_code` — proposed PGK default.
 - `capacity` — proposed guest capacity.
@@ -383,8 +388,10 @@ Proposed fields:
 - `created_at`, `updated_at`.
 
 Rules:
-- Providers must not be able to create arbitrary public catalogue entries unless explicitly authorized.
-- Exact catalogue ownership, localization and seed values: **OPEN**.
+- **OWNER APPROVED (Batch 8):** authorized administrators maintain the controlled amenities catalogue.
+- Providers select from approved active amenities and cannot create duplicate or arbitrary catalogue entries.
+- Providers may attach permitted amenities only to their own properties; public display follows the parent property's visibility.
+- Exact initial amenity values, localization and catalogue update workflow remain OPEN.
 
 ### 6.7 `property_amenities`
 
@@ -640,8 +647,11 @@ Proposed baseline requirements:
 - Use a currency code alongside amounts if multi-currency support may be needed later; PGK remains the initial supported currency.
 - Validate enquiry dates, capacity and required contact details server-side.
 - Define pagination and sensible query row limits for public search.
+- **OWNER APPROVED (Batch 8):** use standard PostgreSQL capabilities for initial location filtering and search. Do not add PostGIS in Phase 1 merely in anticipation of possible future use.
+- **OWNER APPROVED (Batch 8):** consider PostGIS only if demonstrated requirements for radius-based search or distance sorting justify the additional extension and operational complexity.
+- **OWNER APPROVED (Batch 8):** coordinates are optional; support coordinate-based discovery where available without making coordinates a universal listing prerequisite.
 
-**OPEN:** Exact monetary precision, date/time semantics, location search strategy, geospatial extension, pagination limits and expected data volumes.
+**OPEN:** Exact monetary precision, date/time semantics, location search/index strategy, criteria for any future geospatial extension, pagination limits and expected data volumes.
 
 ## 13. Migration and environment management
 
@@ -709,7 +719,7 @@ These decisions were not recoverable from the retained records. They must be res
 |---|---|---|
 | O-01 | Exact provider profile fields and public/private field list | OWNER APPROVED — private account/contact data separated from deliberately public provider data; exact field allowlist still required |
 | O-02 | Whether one Auth account may own multiple provider profiles | OWNER APPROVED — one provider profile per Auth account for Phase 1 |
-| O-03 | Exact PNG location hierarchy and who maintains it | OWNER APPROVED — Province → District → LLG → Ward, plus separate optional locality label. Directory-maintenance responsibility and authoritative source data remain OPEN |
+| O-03 | Exact PNG location hierarchy and who maintains it | OWNER APPROVED — Province → District → LLG → Ward; authorized administrators maintain the directory; providers select approved records and may request corrections; optional locality labels remain separate. Authoritative source data/import process remains OPEN |
 | O-04 | Property types, required fields, pricing units and capacity rules | PARTIALLY OWNER APPROVED — ten controlled accommodation categories, PGK pricing bases and one independently enquirable offer per listing approved; category-specific required fields and capacity rules remain OPEN |
 | O-05 | Exact property moderation statuses and transitions | OWNER APPROVED — draft/submitted/approved/rejected/suspended; trusted-administrator moderation transitions |
 | O-06 | Whether moderation approval and active publication are separate controls | OWNER APPROVED — independent moderation approval and provider active/inactive publication; both required for public visibility |
@@ -724,9 +734,37 @@ These decisions were not recoverable from the retained records. They must be res
 | O-15 | Audit event schema, retention and authorized readers | PARTIALLY OWNER APPROVED — important privileged actions audited; actor/action/target/timestamp/non-sensitive context; append-only for ordinary roles/admins; read restricted to authorized admins; no secrets/sensitive documents; exact schema, retention and archival/deletion remain open |
 | O-16 | Trusted administrator provisioning/authorization mechanism | OWNER APPROVED — trusted server-managed authorization; never user-editable metadata. Exact provisioning mechanism to be designed securely |
 | O-17 | UUID and timestamp conventions, soft deletion and FK delete behavior | OWNER APPROVED — UUID identifiers, UTC timestamps, explicit foreign keys; restrictive deletion for sensitive/history-bearing records, with any cascade explicitly justified |
-| O-18 | PostgreSQL extensions, geospatial search and indexing approach | OPEN |
+| O-18 | PostgreSQL extensions, geospatial search and indexing approach | OWNER APPROVED — standard PostgreSQL initially; optional property coordinates; add PostGIS only if demonstrated radius-search or distance-sorting requirements justify it. Exact indexing/query design remains OPEN |
 | O-19 | Auth settings and provider sign-in method for hosted deployment | OPEN |
 | O-20 | Data retention, account closure and privacy handling | PARTIALLY OWNER APPROVED — define verification evidence retention/deletion, including account closure and rejected/incomplete submissions, before production; exact periods and wider data-retention rules remain OPEN |
+
+
+
+### Batch 8 — location directory, amenities and geographic search (OWNER APPROVED — 3 December 2026)
+
+The owner approved all six Batch 8 recommendations. These decisions govern Phase 1 directory governance, listing location data and initial geographic-search architecture.
+
+| Decision | Approved direction | Status |
+|---|---|---|
+| O-03a | Authorized administrators maintain the official Province → District → LLG → Ward directory. Providers select approved records and cannot create or edit administrative hierarchy records. | OWNER APPROVED |
+| O-03b | Optional village, settlement, suburb or town names are separate locality/search labels, not administrative levels. | OWNER APPROVED |
+| O-03c | Providers may request location corrections or report missing entries; only authorized administrators change the official directory. | OWNER APPROVED |
+| O-03d | Property latitude/longitude are optional; listings remain possible without coordinates. | OWNER APPROVED |
+| O-18a | Use standard PostgreSQL capabilities for initial location filtering and search. | OWNER APPROVED |
+| O-18b | Consider PostGIS only when demonstrated radius-search or distance-sorting requirements justify the added complexity. | OWNER APPROVED |
+
+**Amenities catalogue**
+
+- Authorized administrators maintain the controlled amenities catalogue.
+- Providers select from approved active amenities and cannot create arbitrary or duplicate catalogue entries.
+- Providers may attach permitted amenities only to their own properties; public display follows the parent property's visibility.
+- Initial amenity values, localization and the catalogue update workflow remain to be defined.
+
+**Implementation boundaries and remaining details**
+
+- The authoritative location dataset, data-import/matching process, coordinate validation/geocoding and detailed correction-request workflow remain OPEN.
+- Exact search indexes and query design remain implementation details to be validated against actual query patterns.
+- This approval is documentation-only. It does not authorize location-data imports, migrations, hosted database changes, bucket creation, deployment or merge.
 
 ## 17. Implementation sequence after owner approval
 
