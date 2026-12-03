@@ -404,32 +404,31 @@ Rules:
 
 ### 6.8 `reservation_requests`
 
-**Purpose:** Direct enquiries from guests to providers about a property.
+**Purpose:** Anonymous guest enquiries about a specific property, routed to its owning provider. An enquiry and any provider response are not a confirmed reservation.
 
 Proposed fields:
 - `id` — UUID primary key.
-- `property_id` — proposed FK to `properties.id`.
-- `provider_profile_id` — proposed recipient/provider FK, or derived relation.
-- `guest_name` — proposed guest contact name.
-- `guest_email` — proposed guest email.
-- `guest_phone` — proposed guest phone.
-- `requested_check_in`, `requested_check_out` — proposed dates if date-based enquiries are required.
-- `guest_count` — proposed party size.
-- `message` — proposed enquiry message.
-- `status` — proposed enquiry workflow status.
-- `provider_response` — proposed response content or separate response model if needed.
-- `created_at`, `updated_at`.
+- `property_id` — FK to the enquired property.
+- `provider_profile_id` — recipient provider, derived from trusted property ownership.
+- Guest name and at least one contact method (email or phone).
+- Requested check-in/check-out dates, guest count and message.
+- Enquiry status and timestamps.
+- Provider response content and sender/timestamp association; exact normalized representation remains a schema-design decision.
+- A securely generated guest read-back token represented only by a protected hash or equivalent non-reversible verifier; never expose a predictable record identifier as an access credential.
 
-Rules:
-- Anonymous visitors can submit enquiries for eligible public listings.
-- Submission is not a confirmed booking, payment, availability guarantee, or inventory lock.
-- Providers may access enquiries only for properties they own.
-- Providers must not access another provider's enquiries.
-- Guest personal data must never be public.
-- Anonymous users must not gain broad SELECT access to enquiry records.
-- Spam/rate limiting must be considered; database RLS alone may not be sufficient.
-- Guest read-back, enquiry status values, provider response model, date rules, retention and abuse controls: **OPEN**.
+**OWNER APPROVED — Batch 6 (3 December 2026)**
 
+- Anonymous visitors may submit enquiries without registering. Require guest name, at least one contact method (email or phone), requested check-in/check-out dates, guest count and message.
+- Each enquiry is associated with one property and its owning provider. The recipient provider is derived from trusted property ownership, not a client-supplied provider ID.
+- Adopt statuses `new`, `viewed`, `responded`, `closed`, and `spam`. Providers may update only the permitted workflow state for enquiries routed to their own properties; authorized administrators may manage enquiries for support/moderation. Enforce ownership and protected transitions server-side.
+- Providers may respond through their authenticated workspace. Record response sender and timestamp. Responses may describe availability, price and conditions but never constitute a confirmed booking, payment, guarantee or inventory lock.
+- Provide secure guest read-back of the enquiry and provider response without requiring an account. Use an unguessable, securely generated access token; store only a protected representation and do not expose records through predictable IDs or public search.
+- Keep guest contact details, messages and responses private; only the intended provider and authorized administrators may access them.
+- Apply server-side rate limits, honeypot or equivalent bot detection, and server-side validation of dates, guest count, message length and contact details. Do not require paid CAPTCHA or SMS services for Phase 1.
+- Define enquiry/contact/response retention and controlled deletion or anonymization before production. Preserve necessary audit evidence; avoid unnecessary logging of contact details or message contents.
+- Record important administrative actions involving enquiries in protected audit records.
+
+**Remaining technical details:** precise date/time and availability semantics, secure token lifecycle and delivery/recovery method, rate-limit thresholds and implementation, duplicate detection, response editing rules, retention periods, deletion/anonymization schedule and detailed status transition rules.
 ### 6.9 `verification_records`
 
 **Purpose:** Private provider-verification submissions, evidence references and administrator review outcomes.
@@ -705,9 +704,9 @@ These decisions were not recoverable from the retained records. They must be res
 | O-06 | Whether moderation approval and active publication are separate controls | OWNER APPROVED — independent moderation approval and provider active/inactive publication; both required for public visibility |
 | O-07 | Provider edit rules after property submission/approval | OWNER APPROVED — draft editing, submitted lock/withdrawal, rejected edit-and-resubmit, approved material edits require review and temporary hiding, administrator reinstatement for suspended listings |
 | O-08 | Property image bucket, limits, formats, paths and moderation | OWNER APPROVED — public `property-images` bucket for listing photos only; UUID paths; owner-only mutations; 10 images/listing, 5 MiB each, JPEG/PNG/WebP; image-set changes after approval require re-review |
-| O-09 | Exact enquiry fields, date rules and guest contact requirements | OPEN |
-| O-10 | Enquiry status workflow, provider response and guest read-back | OPEN |
-| O-11 | Enquiry spam prevention and personal-data retention | OPEN |
+| O-09 | Exact enquiry fields, date rules and guest contact requirements | OWNER APPROVED — anonymous guest enquiry; name, at least one email/phone contact, check-in/check-out dates, guest count and message; property and provider ownership association; exact date semantics remain open |
+| O-10 | Enquiry status workflow, provider response and guest read-back | OWNER APPROVED — statuses new/viewed/responded/closed/spam; provider responses recorded with sender/time and are not bookings; secure token-based guest read-back without accounts; token lifecycle and transition details remain open |
+| O-11 | Enquiry spam prevention and personal-data retention | OWNER APPROVED — server-side rate limits, honeypot/equivalent bot detection, server-side validation; no paid CAPTCHA/SMS requirement; define retention and controlled deletion/anonymization before production; exact thresholds/periods remain open |
 | O-12 | Verification evidence types, statuses, reviewer workflow and retention | OWNER APPROVED — separate individual/business pathways; statuses not_submitted, pending, action_required, verified, rejected, expired; administrator-controlled outcomes; provider-visible actionable feedback, private reviewer notes; audit records; retention/deletion policy required before production (period OPEN) |
 | O-13 | Verification document bucket and authorized retrieval rules | OWNER APPROVED — private `verification-evidence` bucket; UUID paths; owner-scoped provider access and authorized short-lived reviewer retrieval; maximum 5 documents/submission, 10 MiB each, PDF/JPEG/PNG only |
 | O-14 | Report target types, anonymous reporting and report workflow | OPEN |
