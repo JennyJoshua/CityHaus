@@ -701,10 +701,10 @@ These decisions were not recoverable from the retained records. They must be res
 | O-02 | Whether one Auth account may own multiple provider profiles | OWNER APPROVED — one provider profile per Auth account for Phase 1 |
 | O-03 | Exact PNG location hierarchy and who maintains it | OWNER APPROVED — Province → District → LLG → Ward, plus separate optional locality label. Directory-maintenance responsibility and authoritative source data remain OPEN |
 | O-04 | Property types, required fields, pricing units and capacity rules | PARTIALLY OWNER APPROVED — ten controlled accommodation categories, PGK pricing bases and one independently enquirable offer per listing approved; category-specific required fields and capacity rules remain OPEN |
-| O-05 | Exact property moderation statuses and transitions | PROPOSED in Batch 3 — draft/submitted/approved/rejected/suspended, with administrator-only moderation transitions; awaiting owner approval |
+| O-05 | Exact property moderation statuses and transitions | OWNER APPROVED — draft/submitted/approved/rejected/suspended; trusted-administrator moderation transitions |
 | O-06 | Whether moderation approval and active publication are separate controls | OWNER APPROVED — independent moderation approval and provider active/inactive publication; both required for public visibility |
-| O-07 | Provider edit rules after property submission/approval | PROPOSED in Batch 3 — draft editing, submitted payload lock/withdrawal, rejected edit-and-resubmit, approved material edits require review, suspended listings require administrator reinstatement; awaiting owner approval |
-| O-08 | Property image bucket, limits, formats, paths and moderation | OPEN |
+| O-07 | Provider edit rules after property submission/approval | OWNER APPROVED — draft editing, submitted lock/withdrawal, rejected edit-and-resubmit, approved material edits require review and temporary hiding, administrator reinstatement for suspended listings |
+| O-08 | Property image bucket, limits, formats, paths and moderation | OWNER APPROVED — public `property-images` bucket for listing photos only; UUID paths; owner-only mutations; 10 images/listing, 5 MiB each, JPEG/PNG/WebP; image-set changes after approval require re-review |
 | O-09 | Exact enquiry fields, date rules and guest contact requirements | OPEN |
 | O-10 | Enquiry status workflow, provider response and guest read-back | OPEN |
 | O-11 | Enquiry spam prevention and personal-data retention | OPEN |
