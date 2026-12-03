@@ -316,6 +316,37 @@ The owner approved all five Batch 4 recommendations. The following are binding P
 
 The owner approved: the public `property-images` bucket exclusively for public listing photographs; provider/property/image UUID path convention; owner-only mutations; maximum 10 images per listing and 5 MiB per image; JPEG, PNG and WebP only; required alt text, one primary image and explicit order; image-set locking while submitted; and treating image-set changes after approval as material changes that hide the listing during review. Verification evidence remains excluded and must use a separately designed private storage boundary. The exact trusted upload-validation implementation, cleanup schedule, thumbnail/derivative processing and image optimization remain technical design details. No bucket or hosted resource is created by this approval.
 
+### Batch 5 — provider verification and private evidence (OWNER APPROVED — 3 December 2026)
+
+The owner approved the verification pathways, status model, private evidence storage boundary, upload limits, provider feedback/privacy rules, auditability and pre-production retention requirement.
+
+**A. Separate verification pathways**
+
+- Maintain distinct evidence requirements for individual providers and business providers.
+- Individual-provider evidence may include identity documentation and evidence that the person is authorized to offer the accommodation.
+- Business-provider evidence may include business registration evidence and evidence that the submitting person is authorized to represent the business.
+- These are evidence categories, not a requirement to collect every possible document. Define the exact accepted evidence checklist and any alternatives before implementation.
+
+**B. Verification lifecycle and decision authority**
+
+- Adopt exactly these initial verification statuses: `not_submitted`, `pending`, `action_required`, `verified`, `rejected`, and `expired`.
+- Only trusted administrators may set review outcomes or change administrator-controlled verification status. Providers must not approve themselves or edit reviewer-controlled fields.
+- Provider-visible feedback must explain the action required or decision reason sufficiently for the provider to respond; internal reviewer notes remain private.
+- Record verification decisions and other privileged verification actions in protected administrator audit records.
+
+**C. Private evidence storage**
+
+- Use a dedicated private Supabase Storage bucket named `verification-evidence`; it must never be publicly readable and must not issue public object URLs.
+- Use UUID-based object paths and trusted ownership checks. Providers may upload and retrieve only evidence belonging to their own permitted verification submission; trusted reviewers may retrieve evidence through authorized operations.
+- Use short-lived signed URLs or an equivalent authorized retrieval mechanism when file access is needed. Keep reviewer notes and sensitive evidence metadata private.
+- Initial submission limits: maximum 5 documents per submission, maximum 10 MiB per document, and PDF, JPEG or PNG only. Validate actual file content at a trusted boundary; declared MIME type or extension alone is insufficient.
+
+**D. Retention and deletion**
+
+- Define and document a retention/deletion policy before production, including rejected/incomplete submissions, account closure, legal or operational holds, audit evidence and secure object deletion.
+- Do not invent a fixed retention period in this draft. Confirm applicable PNG legal/privacy obligations and operational requirements before setting periods.
+- This approval is for specification and repository documentation only. It does not authorize creating the hosted bucket, storage policies, database migrations or deployment.
+
 ### 6.5 `property_images`
 
 **Purpose:** Metadata for property photographs stored in Supabase Storage.
@@ -401,24 +432,25 @@ Rules:
 
 ### 6.9 `verification_records`
 
-**Purpose:** Track provider identity/business verification and associated review outcomes.
+**Purpose:** Private provider-verification submissions, evidence references and administrator review outcomes.
 
 Proposed fields:
 - `id` — UUID primary key.
-- `provider_profile_id` — proposed FK.
-- `verification_type` — proposed category.
-- `status` — proposed review status.
-- `submitted_at`, `reviewed_at` — proposed timestamps.
-- `reviewed_by` — proposed trusted administrator identity.
-- `review_notes` — proposed private notes.
-- `created_at`, `updated_at`.
+- `provider_profile_id` — FK to the provider profile.
+- `verification_type` — individual or business pathway / evidence category.
+- `status` — one of `not_submitted`, `pending`, `action_required`, `verified`, `rejected`, `expired`.
+- `submitted_at`, `reviewed_at`, `reviewed_by` — trusted workflow metadata.
+- Provider-visible actionable feedback, separate from private internal reviewer notes.
+- Private evidence object references and timestamps, with exact normalized structure to be finalized during schema design.
 
 Rules:
-- Verification information is private.
-- Providers cannot approve their own verification or edit reviewer-controlled fields.
-- Anonymous visitors cannot read verification records.
-- Verification documents must be stored privately and delivered only through authorized server-controlled access.
-- Exact evidence fields, document retention, provider visibility of review notes, status values and reviewer workflow: **OPEN**.
+- Verification records, evidence references, reviewer notes and documents are private.
+- Individual and business providers follow separate evidence pathways. Individual evidence may include identity and authority to offer accommodation; business evidence may include registration and authority to represent the business. Exact accepted-document checklists and alternatives remain to be defined.
+- Only trusted administrators control review outcomes/status; providers cannot approve themselves or edit reviewer-controlled fields.
+- Providers may see their current status and actionable feedback, but not internal reviewer notes.
+- Privileged verification decisions/actions must be recorded in protected administrator audit records.
+- Evidence is stored only in the dedicated private `verification-evidence` bucket. Maximum 5 documents per submission, 10 MiB each; PDF, JPEG and PNG only. Use UUID-based paths, owner-scoped upload/retrieval and short-lived authorized reviewer access.
+- Define retention/deletion rules, including account closure and rejected/incomplete submissions, before production. No fixed retention period is set until legal/privacy and operational review.
 
 ### 6.10 `reports`
 
@@ -676,15 +708,15 @@ These decisions were not recoverable from the retained records. They must be res
 | O-09 | Exact enquiry fields, date rules and guest contact requirements | OPEN |
 | O-10 | Enquiry status workflow, provider response and guest read-back | OPEN |
 | O-11 | Enquiry spam prevention and personal-data retention | OPEN |
-| O-12 | Verification evidence types, statuses, reviewer workflow and retention | OPEN |
-| O-13 | Verification document bucket and authorized retrieval rules | OPEN |
+| O-12 | Verification evidence types, statuses, reviewer workflow and retention | OWNER APPROVED — separate individual/business pathways; statuses not_submitted, pending, action_required, verified, rejected, expired; administrator-controlled outcomes; provider-visible actionable feedback, private reviewer notes; audit records; retention/deletion policy required before production (period OPEN) |
+| O-13 | Verification document bucket and authorized retrieval rules | OWNER APPROVED — private `verification-evidence` bucket; UUID paths; owner-scoped provider access and authorized short-lived reviewer retrieval; maximum 5 documents/submission, 10 MiB each, PDF/JPEG/PNG only |
 | O-14 | Report target types, anonymous reporting and report workflow | OPEN |
 | O-15 | Audit event schema, retention and authorized readers | OPEN |
 | O-16 | Trusted administrator provisioning/authorization mechanism | OWNER APPROVED — trusted server-managed authorization; never user-editable metadata. Exact provisioning mechanism to be designed securely |
 | O-17 | UUID and timestamp conventions, soft deletion and FK delete behavior | OWNER APPROVED — UUID identifiers, UTC timestamps, explicit foreign keys; restrictive deletion for sensitive/history-bearing records, with any cascade explicitly justified |
 | O-18 | PostgreSQL extensions, geospatial search and indexing approach | OPEN |
 | O-19 | Auth settings and provider sign-in method for hosted deployment | OPEN |
-| O-20 | Data retention, account closure and privacy handling | OPEN |
+| O-20 | Data retention, account closure and privacy handling | PARTIALLY OWNER APPROVED — define verification evidence retention/deletion, including account closure and rejected/incomplete submissions, before production; exact periods and wider data-retention rules remain OPEN |
 
 ## 17. Implementation sequence after owner approval
 
