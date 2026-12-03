@@ -116,3 +116,16 @@ Remaining technical details: trusted upload validation/content inspection, clean
 - Define retention and controlled deletion/anonymization before production; preserve necessary audit evidence and avoid unnecessary personal data in logs. Important administrative enquiry actions are audited.
 - Remaining details include date semantics, token lifecycle/delivery, rate thresholds, duplicate detection, response editing, status transition specifics and retention periods.
 - Approval is documentation-only; it does not authorize database migrations, hosted changes, deployment or merge.
+
+
+## 10. Batch 7 owner approval — 3 December 2026
+
+- Anonymous visitors and authenticated providers may report listings or providers. Require a reason category; explanation is optional.
+- Initial report reasons: false/misleading listing; suspected scam/fraud; incorrect pricing/availability claims; unsafe/unsuitable accommodation; inappropriate content; provider misconduct; other.
+- Report statuses: `new`, `under_review`, `action_required`, `resolved`, `dismissed`. Only trusted administrators may change review status or final outcome. A report does not automatically suspend a listing/provider.
+- Reporter contact details remain private; reported providers do not see reporter identity. Anonymous reporting must not collect unnecessary personal data. Report details/internal notes are restricted to authorized administrators.
+- Important privileged actions must be audited: provider verification decisions; listing approvals/rejections/suspensions/reinstatements; report decisions; administrator-access changes; sensitive account/data-management actions.
+- Each audit event records actor, action, affected record, timestamp and relevant non-sensitive context. Audit records are append-only for ordinary users and administrators; providers/anonymous users cannot read or modify them; only authorized administrative roles may read them; trusted server-side operations append events.
+- Never put passwords, access tokens, identity documents or unnecessary personal data in audit entries.
+- Define audit retention and secure archival/deletion before production. Exact event schema, reader-role design, archival controls and retention period remain open.
+- Approval is documentation-only; no database migration, hosted changes, deployment or merge is authorized.
