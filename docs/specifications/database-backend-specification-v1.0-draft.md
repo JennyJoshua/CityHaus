@@ -254,54 +254,67 @@ Rules:
 - Exact moderation states/transitions, category-specific required fields, capacity rules, provider edit-after-submission behavior, location directory maintenance/source data and coordinate policy remain OPEN.
 
 
-### Batch 3 review proposal — property moderation and provider editing (NOT YET APPROVED)
+### Batch 3 — property moderation and provider editing (OWNER APPROVED — 3 December 2026)
 
-The following is a proposed Phase 1 workflow for owner review. It is not implementation authority.
+The owner approved all Batch 3 recommendations, including the conservative rule that a listing is hidden from public discovery while material changes are under review. These are binding Phase 1 workflow directions; exact field definitions and implementation mechanisms remain subject to schema/security review.
 
-**A. Separate status dimensions**
+| Decision | Approved direction | Status |
+|---|---|---|
+| O-05 | Use separate moderation and publication status dimensions. Moderation states: `draft`, `submitted`, `approved`, `rejected`, `suspended`; moderation transitions and reviewer metadata are trusted-administrator controlled. | OWNER APPROVED |
+| O-07 | Providers may edit drafts; submitted review content is locked, with withdrawal to draft permitted before a decision; rejected listings may be corrected and resubmitted; approved listings may change only non-material operational fields without review; material edits require review and the listing is hidden during that review; suspended listings require administrator reinstatement. | OWNER APPROVED |
 
-Keep two independent controls:
+**Approved transition and control rules**
 
-- `moderation_status` (administrator-controlled): `draft`, `submitted`, `approved`, `rejected`, `suspended`.
-- `publication_status` (provider-controlled within policy): `inactive`, `active`.
+- Draft → submitted: owning provider submits.
+- Submitted → approved or rejected: trusted administrator decides and records reviewer identity/time; rejection includes a provider-visible reason, while internal reviewer notes remain private.
+- Submitted → draft: owning provider may withdraw before an administrator decision.
+- Rejected → editable draft → submitted: owning provider corrects and resubmits.
+- Approved → suspended: trusted administrator suspends with a reason.
+- Suspended → approved: trusted administrator reinstates after review.
+- Providers cannot set or modify moderation status, reviewer identity, review timestamps or internal notes.
+- Providers may deactivate an owned listing at any time. Activation is permitted only when the listing is approved and the provider is eligible.
+- Public visibility requires approved moderation, active publication, an eligible provider and no administrative block/suspension. Enforce this in database read/security interfaces, not only in UI.
+- Material changes to public-facing or decision-relevant content (including title, description, category, location, price/pricing basis and capacity) require a new review. The changed listing is not publicly visible while that review is pending; the previous approved version is not retained as a public snapshot in Phase 1.
+- Non-material operational fields may be changed without resetting approval only where explicitly classified in the implementation field allowlist. That allowlist must be documented and tested before implementation.
+- A suspended provider may submit a correction/appeal through a controlled process, but only a trusted administrator can reinstate the listing.
 
-Only trusted administrative operations may change moderation status or reviewer metadata. A provider may change publication status only for a property they own. Providers may deactivate a listing at any time. They may activate it only when moderation status is `approved` and the provider account is eligible. A suspended or otherwise ineligible listing cannot be made public by changing publication status.
+The owner selected the simpler Phase 1 approach: hide the listing during material-change review rather than retain a previous approved version. Do not add revision/snapshot tables or silently expand the established 11-table inventory. Exact appeal handling, withdrawal race handling and field-by-field materiality classification remain implementation details to be specified and tested.
 
-**B. Proposed moderation transitions**
+### Batch 4 review proposal — property image storage and publication security (NOT YET APPROVED)
 
-| Current state | Action | Next state | Who may perform it |
-|---|---|---|---|
-| draft | Submit for review | submitted | Owning provider |
-| submitted | Approve | approved | Trusted administrator |
-| submitted | Reject with reason | rejected | Trusted administrator |
-| rejected | Edit and resubmit | submitted | Owning provider (after returning to an editable draft state, or through an equivalent controlled resubmission operation) |
-| approved | Suspend with reason | suspended | Trusted administrator |
-| suspended | Reinstate after review | approved | Trusted administrator |
+The following is a conservative Phase 1 proposal for the `property_images` table and Supabase Storage. It is not implementation authority.
 
-A provider must never set `submitted`, `approved`, `rejected` or `suspended` directly. A rejected listing must not become public. Rejection and suspension should record reviewer identity, timestamp and a reason; the provider-facing reason may be shown without exposing private internal notes.
+**A. Bucket and visibility**
 
-**C. Proposed public visibility rule**
+- Use one dedicated public Storage bucket named `property-images` for listing photographs only. Do not place identity documents, verification evidence, guest messages or other private files in this bucket.
+- Public object retrieval is acceptable because listing photographs are intended for public display; therefore, never upload confidential or personally sensitive material. A public bucket means anyone with an object URL may retrieve that object, so application-table RLS alone cannot make an uploaded object private.
+- Use a separate private bucket for verification evidence, to be reviewed under O-13; do not create it as part of this decision.
 
-A listing is publicly discoverable only when all conditions are true:
+**B. Upload and object-path controls**
 
-1. `moderation_status = approved`;
-2. `publication_status = active`;
-3. the owning provider is eligible and not suspended/disabled;
-4. the listing is not otherwise withdrawn or blocked by a trusted administrative control.
+- Proposed object path: `<provider-profile-uuid>/<property-uuid>/<image-uuid>.<extension>`. Generate identifiers server-side or use validated UUIDs; never accept arbitrary paths or overwrite another provider's object.
+- Upload, replace and delete operations must be restricted to the authenticated owner of the parent property, using trusted ownership relationships. Do not rely on a client-supplied provider ID.
+- Permit image changes while a listing is in draft. Once submitted, lock its image set while review is pending. For an approved listing, adding, replacing, reordering or removing a public image is treated as a material listing change: hide the listing during review under the approved Batch 3 rule.
+- Public display must reference only image metadata attached to a currently public/approved/active listing. Removing an image from the listing must also remove or safely orphan-and-clean its Storage object through a controlled process.
 
-This rule must be enforced in the database read interface and RLS/security boundary, not only in application UI filters.
+**C. Initial upload limits and formats**
 
-**D. Proposed provider editing rules**
+- Maximum 10 images per listing.
+- Maximum 5 MiB per image.
+- Accept JPEG, PNG and WebP only; reject SVG, animated formats and other file types in Phase 1.
+- Validate declared MIME type, extension and actual file content where a trusted upload-processing layer is available. Storage MIME metadata alone is not proof of file content.
+- Require a useful alt-text description; allow a single primary image and an explicit display order.
 
-- Draft: provider may edit all permitted listing fields and submit when ready.
-- Submitted: provider cannot change the submitted review payload; the provider may withdraw the submission back to draft if no review decision has been made.
-- Rejected: provider may edit the listing and resubmit; rejection reason is visible to the provider, internal reviewer notes remain private.
-- Approved: provider may deactivate/reactivate the listing, and may edit only clearly non-material operational fields without resetting approval. Any change to public-facing or decision-relevant content (title, description, category, location, pricing basis/amount, capacity, or other fields used to judge listing legitimacy) must be resubmitted for review. Proposed conservative behavior: the listing is not publicly visible while that changed content is awaiting approval; do not silently publish unreviewed changes.
-- Suspended: provider cannot reactivate or edit moderation-controlled fields. A provider may submit a correction/appeal through a controlled path; only an administrator may reinstate.
+**D. Moderation and safety**
 
-**E. Decisions intentionally left open**
+- Listing moderation approval covers the listing content and its attached image set. Any image-set change after approval requires re-review and temporarily removes the listing from public discovery.
+- No separate image-moderation status is proposed for Phase 1 unless a distinct review need is demonstrated; the parent listing moderation controls public exposure.
+- Define a cleanup process for abandoned uploads, replaced files and deleted listings. Do not use broad cascading deletion where it would destroy audit/history evidence.
+- Apply rate/abuse controls at the trusted upload boundary; RLS and Storage policies must deny cross-provider object access for mutations.
 
-The exact definition of non-material fields, whether an approved listing's previous public version should remain visible while a material edit is reviewed, the need for revision/snapshot support, provider withdrawal behavior after submission, appeal handling, rejection reason visibility, and whether archived/withdrawn needs a distinct state require owner decision. If retaining the last approved version during review is required, a revision model or equivalent supporting object may be needed; do not add tables or change the 11-table inventory without explicit approval.
+**E. Decisions still open**
+
+Owner confirmation is requested for the bucket's public-read trade-off, path convention, image count/size/type limits, image-set locking/review behavior, and the rule that listing approval covers its image set. The exact trusted upload-validation mechanism, cleanup schedule, thumbnail/derivative processing and image optimization are not yet selected.
 
 ### 6.5 `property_images`
 
@@ -318,9 +331,12 @@ Proposed fields:
 - `created_at`.
 
 Rules:
-- Providers can manage images only for properties they own.
-- Public image access is allowed only when the parent property is publicly approved and active.
-- Exact image count, file size, MIME types, image moderation, bucket and path format: **OPEN**.
+- Providers can manage images only for properties they own, subject to the approved listing workflow and storage controls.
+- Public image access is intended only for listing photographs; the proposed `property-images` bucket is public, so confidential/personal material must never be uploaded there.
+- Proposed limits: 10 images per listing; 5 MiB per image; JPEG, PNG and WebP only.
+- Proposed path: `<provider-profile-uuid>/<property-uuid>/<image-uuid>.<extension>`.
+- Public display must be tied to an eligible public listing; image mutations must follow the parent listing's moderation state.
+- **Batch 4 proposal (not yet approved):** see the storage, upload, review and cleanup proposal above.
 
 ### 6.6 `amenities`
 
