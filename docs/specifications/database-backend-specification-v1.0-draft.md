@@ -253,6 +253,56 @@ Rules:
 - **OWNER APPROVED (Batch 2):** one listing represents one independently enquirable accommodation offer; separately priced rooms are separate listings.
 - Exact moderation states/transitions, category-specific required fields, capacity rules, provider edit-after-submission behavior, location directory maintenance/source data and coordinate policy remain OPEN.
 
+
+### Batch 3 review proposal — property moderation and provider editing (NOT YET APPROVED)
+
+The following is a proposed Phase 1 workflow for owner review. It is not implementation authority.
+
+**A. Separate status dimensions**
+
+Keep two independent controls:
+
+- `moderation_status` (administrator-controlled): `draft`, `submitted`, `approved`, `rejected`, `suspended`.
+- `publication_status` (provider-controlled within policy): `inactive`, `active`.
+
+Only trusted administrative operations may change moderation status or reviewer metadata. A provider may change publication status only for a property they own. Providers may deactivate a listing at any time. They may activate it only when moderation status is `approved` and the provider account is eligible. A suspended or otherwise ineligible listing cannot be made public by changing publication status.
+
+**B. Proposed moderation transitions**
+
+| Current state | Action | Next state | Who may perform it |
+|---|---|---|---|
+| draft | Submit for review | submitted | Owning provider |
+| submitted | Approve | approved | Trusted administrator |
+| submitted | Reject with reason | rejected | Trusted administrator |
+| rejected | Edit and resubmit | submitted | Owning provider (after returning to an editable draft state, or through an equivalent controlled resubmission operation) |
+| approved | Suspend with reason | suspended | Trusted administrator |
+| suspended | Reinstate after review | approved | Trusted administrator |
+
+A provider must never set `submitted`, `approved`, `rejected` or `suspended` directly. A rejected listing must not become public. Rejection and suspension should record reviewer identity, timestamp and a reason; the provider-facing reason may be shown without exposing private internal notes.
+
+**C. Proposed public visibility rule**
+
+A listing is publicly discoverable only when all conditions are true:
+
+1. `moderation_status = approved`;
+2. `publication_status = active`;
+3. the owning provider is eligible and not suspended/disabled;
+4. the listing is not otherwise withdrawn or blocked by a trusted administrative control.
+
+This rule must be enforced in the database read interface and RLS/security boundary, not only in application UI filters.
+
+**D. Proposed provider editing rules**
+
+- Draft: provider may edit all permitted listing fields and submit when ready.
+- Submitted: provider cannot change the submitted review payload; the provider may withdraw the submission back to draft if no review decision has been made.
+- Rejected: provider may edit the listing and resubmit; rejection reason is visible to the provider, internal reviewer notes remain private.
+- Approved: provider may deactivate/reactivate the listing, and may edit only clearly non-material operational fields without resetting approval. Any change to public-facing or decision-relevant content (title, description, category, location, pricing basis/amount, capacity, or other fields used to judge listing legitimacy) must be resubmitted for review. Proposed conservative behavior: the listing is not publicly visible while that changed content is awaiting approval; do not silently publish unreviewed changes.
+- Suspended: provider cannot reactivate or edit moderation-controlled fields. A provider may submit a correction/appeal through a controlled path; only an administrator may reinstate.
+
+**E. Decisions intentionally left open**
+
+The exact definition of non-material fields, whether an approved listing's previous public version should remain visible while a material edit is reviewed, the need for revision/snapshot support, provider withdrawal behavior after submission, appeal handling, rejection reason visibility, and whether archived/withdrawn needs a distinct state require owner decision. If retaining the last approved version during review is required, a revision model or equivalent supporting object may be needed; do not add tables or change the 11-table inventory without explicit approval.
+
 ### 6.5 `property_images`
 
 **Purpose:** Metadata for property photographs stored in Supabase Storage.
@@ -603,9 +653,9 @@ These decisions were not recoverable from the retained records. They must be res
 | O-02 | Whether one Auth account may own multiple provider profiles | OWNER APPROVED — one provider profile per Auth account for Phase 1 |
 | O-03 | Exact PNG location hierarchy and who maintains it | OWNER APPROVED — Province → District → LLG → Ward, plus separate optional locality label. Directory-maintenance responsibility and authoritative source data remain OPEN |
 | O-04 | Property types, required fields, pricing units and capacity rules | PARTIALLY OWNER APPROVED — ten controlled accommodation categories, PGK pricing bases and one independently enquirable offer per listing approved; category-specific required fields and capacity rules remain OPEN |
-| O-05 | Exact property moderation statuses and transitions | OPEN — separation of moderation from publication approved under O-06; exact states/transitions remain to be reviewed in Batch 3 |
+| O-05 | Exact property moderation statuses and transitions | PROPOSED in Batch 3 — draft/submitted/approved/rejected/suspended, with administrator-only moderation transitions; awaiting owner approval |
 | O-06 | Whether moderation approval and active publication are separate controls | OWNER APPROVED — independent moderation approval and provider active/inactive publication; both required for public visibility |
-| O-07 | Provider edit rules after property submission/approval | OPEN |
+| O-07 | Provider edit rules after property submission/approval | PROPOSED in Batch 3 — draft editing, submitted payload lock/withdrawal, rejected edit-and-resubmit, approved material edits require review, suspended listings require administrator reinstatement; awaiting owner approval |
 | O-08 | Property image bucket, limits, formats, paths and moderation | OPEN |
 | O-09 | Exact enquiry fields, date rules and guest contact requirements | OPEN |
 | O-10 | Enquiry status workflow, provider response and guest read-back | OPEN |
