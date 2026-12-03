@@ -139,3 +139,10 @@ Once the specification is available, update the decision register and RLS matrix
 ## 9. Safety confirmation
 
 This reconciliation did not create or select a hosted Supabase project, connect to a live database, apply migrations, deploy, merge, or modify `main`.
+
+
+## Addendum — owner review update (3 December 2026)
+
+The original approved Database and Backend Specification v1.0 remains unrecovered. A reconstructed draft has since been prepared at `docs/specifications/database-backend-specification-v1.0-draft.md` and is being reviewed in controlled owner-approval batches. The owner has explicitly approved the Batch 1 architectural directions for O-01, O-02, O-16 and O-17, including restricted public read interfaces. These approvals are recorded in the reconstructed draft.
+
+This does not mean the entire reconstructed specification is approved. Batch 2 (PNG location hierarchy and property listing structure) and later workflow, privacy, storage and authorization details remain under review. The original report's implementation blockers therefore remain in force for all unapproved schema and security behavior. No migrations, hosted database changes, deployment or merge are authorized by this addendum.
