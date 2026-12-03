@@ -75,3 +75,18 @@ Bucket names, public/private settings, size and MIME limits, path convention and
 - Moderation approval and publication activation should be separate controls; public visibility requires both approved moderation and active publication.
 
 These Batch 2 proposals are not implementation authorization. See the specification's decision register for unresolved details.
+
+
+## 7. Batch 4 owner approval — 3 December 2026
+
+The owner approved the property image storage and publication security recommendations:
+
+- Dedicated public Supabase Storage bucket `property-images` for public listing photographs only. Never store verification evidence, identity documents, guest messages or other private files there; a public bucket is retrievable by anyone with the object URL.
+- Object path convention: `<provider-profile-uuid>/<property-uuid>/<image-uuid>.<extension>`.
+- Only the authenticated owner of the parent property may upload, replace or delete its images; authorization must derive from trusted ownership relationships, not client-supplied IDs.
+- Maximum 10 images per listing; maximum 5 MiB per image; JPEG, PNG and WebP only. Require useful alt text, a single primary image and explicit display order.
+- Image set may be managed in draft, is locked while submitted for review, and changes to an approved listing's image set are material changes requiring re-review and temporary public hiding.
+- Listing moderation covers its attached image set; no separate image moderation state in Phase 1 absent a demonstrated need.
+- Cleanup of abandoned/replaced/deleted objects and upload abuse controls must be designed without broad destructive cascades.
+
+Remaining technical details: trusted upload validation/content inspection, cleanup schedule, optimization and derivatives. This approval authorizes documentation only, not creation of a hosted bucket, policies, migrations or deployment.
