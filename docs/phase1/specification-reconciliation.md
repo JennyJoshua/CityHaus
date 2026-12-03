@@ -146,3 +146,10 @@ This reconciliation did not create or select a hosted Supabase project, connect 
 The original approved Database and Backend Specification v1.0 remains unrecovered. A reconstructed draft has since been prepared at `docs/specifications/database-backend-specification-v1.0-draft.md` and is being reviewed in controlled owner-approval batches. The owner has explicitly approved the Batch 1 architectural directions for O-01, O-02, O-16 and O-17, including restricted public read interfaces. These approvals are recorded in the reconstructed draft.
 
 This does not mean the entire reconstructed specification is approved. Batch 2 (PNG location hierarchy and property listing structure) and later workflow, privacy, storage and authorization details remain under review. The original report's implementation blockers therefore remain in force for all unapproved schema and security behavior. No migrations, hosted database changes, deployment or merge are authorized by this addendum.
+
+
+### Batch 2 owner approval — 3 December 2026
+
+The owner approved all five Batch 2 recommendations. The reconstructed draft now records: (1) Province → District → LLG → Ward, with optional locality stored separately; (2) the ten-category initial accommodation catalogue; (3) PGK with explicit pricing bases; (4) one independently enquirable offer per listing, with separately priced rooms represented separately; and (5) separate administrator moderation approval and provider-controlled active/inactive publication, both required for public visibility.
+
+These approvals resolve the corresponding high-level product decisions only. Exact moderation states/transitions, category-specific required fields, capacity rules, location-directory source/maintenance, coordinate policy and provider edit rules remain open. Batch 3 is the next review; no schema implementation or hosted migration is authorized.
