@@ -34,8 +34,8 @@ Nothing below is a design; it is a list of what is **missing**. Status values: `
 | D-GEN-05 | Price: type/precision, PGK-only column or currency column, rental period units |
 | D-GEN-06 | Postgres extensions allowed (e.g. PostGIS for coordinates) |
 | D-CONFIG-01 | Review CLI-default `supabase/config.toml` (major_version 17 vs target project; signup/confirmation settings; `auto_expose_new_tables`) |
-| D-AUTH-01 | Provider sign-in method (README: phone OTP). SMS provider may be a paid service |
-| D-ADMIN-01 | Trusted admin mechanism (handover requires server-controlled; mechanism not specified). Guardrail G09 blocks `user_metadata` use |
+| D-AUTH-01 | Phase 1 provider sign-in: Supabase Auth email/password for individual and business providers, email confirmation and secure email recovery; phone OTP deferred pending reliable affordable SMS. SMTP/email delivery setup and deliverability remain OPEN |
+| D-ADMIN-01 | OWNER APPROVED direction: trusted server-controlled admin grants/revocation, protected server-managed authorization, secure first-admin bootstrap, audit access changes and prompt revocation/session invalidation. Exact implementation remains OPEN; never trust `user_metadata` or client input |
 | D-PROD-01 | Reconcile README (guests/hosts, call/WhatsApp, offline payment) with handover (providers, enquiries) |
 | D-LOOKUP-01 | Who maintains amenities and locations and whether seed data is required |
 
@@ -141,3 +141,16 @@ Remaining technical details: trusted upload validation/content inspection, clean
 - Use standard PostgreSQL capabilities for initial location search/filtering. Consider PostGIS only if demonstrated radius-search or distance-sorting requirements justify the added complexity.
 - Remaining details: authoritative location dataset and import/matching process, coordinate validation/geocoding, correction-request workflow, initial amenity values/localization, and query/index design.
 - Approval is documentation-only; no location-data import, database migration, hosted change, deployment or merge is authorized.
+
+
+## 12. Batch 9 owner approval — 4 December 2026
+
+- Phase 1 provider authentication: Supabase Auth email/password for individual and business providers; require email confirmation and secure email-based password recovery. Phone numbers are contact details, not sign-in factors. Defer phone OTP until a reliable, affordable SMS option is confirmed.
+- Public registration is limited to individual and business providers. Provider type is chosen at registration and cannot be changed through ordinary profile editing. No guest/buyer accounts or public administrator registration.
+- Administrator access is granted/revoked only through trusted server-controlled operations, using protected server-managed authorization (such as protected app metadata or an equivalently protected private role mapping). Never trust client input or user-editable metadata. Secure first-admin bootstrap, audit access changes and make revocation effective promptly, including session invalidation or equivalent safeguards.
+- Require MFA for administrators before privileged work; prefer TOTP to avoid SMS dependency. Providers use ordinary authentication in Phase 1.
+- Use secure email recovery and generic responses that do not reveal whether an email is registered. Providers may request account closure; listings, enquiries, verification evidence and audit records follow a defined retention/deletion/anonymization policy. Do not automatically erase records required for security, legal or audit reasons.
+- Apply server-side rate limits to registration, sign-in and recovery; keep service-role credentials/secrets out of mobile clients; use secure session handling and sign-out/revocation; test unauthorized access, cross-provider isolation and privilege escalation.
+- O-19 is now OWNER APPROVED for the Phase 1 authentication direction; SMTP/email delivery setup, quotas, provider selection, cost and deliverability remain OPEN. The exact admin bootstrap/claim implementation, MFA enforcement, session revocation and rate thresholds remain OPEN.
+- O-20 remains PARTIALLY OWNER APPROVED; exact account-closure, retention, legal/privacy and deletion/anonymization rules remain OPEN.
+- Approval is documentation-only. No hosted Supabase Auth configuration, database migration, production change, deployment, paid service or PR merge is authorized.
