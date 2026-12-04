@@ -790,3 +790,26 @@ The owner approved all six Batch 8 recommendations. These decisions govern Phase
 ---
 
 **End of reconstructed draft.**
+
+
+## Owner approval record — Batch 9: authentication and administrator access (OWNER APPROVED — 4 December 2026)
+
+The owner approved all six Batch 9 recommendations. These decisions establish the Phase 1 authentication and account-security direction. They do not authorize hosted configuration or implementation.
+
+| Decision | Approved direction | Status |
+|---|---|---|
+| O-19a | Provider sign-in uses Supabase Auth email and password for both individual and business providers. Require email confirmation and provide secure email-based password recovery. Phone numbers remain provider contact details, not the Phase 1 sign-in factor. Defer phone OTP until a reliable, affordable SMS delivery option is confirmed. | OWNER APPROVED |
+| O-19b | Public registration is limited to individual and business providers. Provider type is selected during registration and cannot be changed through ordinary profile editing. No guest/buyer accounts and no public administrator registration. | OWNER APPROVED |
+| O-16a | Administrator access is granted and revoked only through trusted server-controlled operations. Use server-managed authorization (for example, protected Auth app metadata or an equivalently protected private role mapping); never trust client input or user-editable user metadata. Securely bootstrap the first administrator, audit administrator-access changes, and ensure revocation takes effect promptly, including session invalidation or an equivalent safeguard. | OWNER APPROVED |
+| O-19c | Require multi-factor authentication for administrators before they can perform privileged administrative work. Prefer TOTP-based MFA to avoid an SMS dependency. Providers use ordinary authenticated access in Phase 1; stronger provider authentication may be considered later. | OWNER APPROVED |
+| O-20a | Use Supabase's secure email recovery flow. Recovery and authentication responses must avoid disclosing whether an email address is registered. Providers may request account closure; related listings, enquiries, verification evidence and audit records must be handled under a defined retention and deletion/anonymization policy. Records that must be retained for security, legal or audit reasons must not be automatically erased. | OWNER APPROVED |
+| O-19d | Apply sensible server-side rate limits to registration, sign-in and recovery; keep service-role credentials and secrets out of mobile clients; use secure session handling and sign-out/revocation; test unauthorized access, cross-provider isolation and privilege escalation. | OWNER APPROVED |
+
+**Operational and implementation details still OPEN**
+
+- Production email delivery requires a verified sending configuration and deliverability testing. SMTP/provider selection, quotas, cost and operational ownership must be assessed before hosted activation; no provider or paid service is approved by this decision.
+- Exact administrator bootstrap procedure, protected role/claim implementation, MFA enforcement mechanism, session-revocation behavior and rate thresholds must be specified and tested.
+- Account-closure workflow, retention periods, legal/privacy review and controlled deletion/anonymization rules remain OPEN under O-20.
+- Supabase Auth settings, secrets, SMTP, MFA configuration and production settings have not been changed.
+
+This Batch 9 approval is documentation-only. It does not authorize hosted Supabase Auth configuration, database migrations, production changes, deployment, paid services or merge of PR #2.
