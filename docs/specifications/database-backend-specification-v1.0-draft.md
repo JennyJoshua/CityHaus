@@ -813,3 +813,28 @@ The owner approved all six Batch 9 recommendations. These decisions establish th
 - Supabase Auth settings, secrets, SMTP, MFA configuration and production settings have not been changed.
 
 This Batch 9 approval is documentation-only. It does not authorize hosted Supabase Auth configuration, database migrations, production changes, deployment, paid services or merge of PR #2.
+
+
+## Owner approval record — Batch 10: account lifecycle, privacy, retention and deletion (OWNER APPROVED — 9 December 2026)
+
+The owner approved all six Batch 10 recommendations. These decisions establish the Phase 1 account-lifecycle and data-protection direction. They do not set arbitrary retention periods or authorize implementation.
+
+| Decision | Approved direction | Status |
+|---|---|---|
+| O-20b | Provider account lifecycle states: `active`, `suspended`, `closure_pending`, and `closed`. Only trusted server-side operations/authorized administrators may set restricted lifecycle states. Providers may request closure but cannot self-assign administrative suspension. | OWNER APPROVED |
+| O-20c | On confirmed closure, disable sign-in and revoke active sessions; deactivate and hide listings; stop routing new enquiries; preserve existing enquiries/responses only as justified by retention policy; restrict verification evidence and private records. Do not automatically transfer listings or enquiries. Reopening a closed account requires a controlled administrative process. | OWNER APPROVED |
+| O-20d | Apply data minimization and purpose limitation: collect only necessary information; keep private account/contact data separate from public provider data; keep guest contacts/messages, verification documents, internal moderation notes and reporter identities private; exclude credentials, tokens, document contents and unnecessary personal data from logs; provide controlled correction of inaccurate provider information. | OWNER APPROVED |
+| O-20e | Retain enquiry personal data only for legitimate operational, dispute-resolution, security or legal purposes. Restrict access to relevant providers and authorized administrators. When retention is no longer necessary, delete or anonymize personal information while retaining only justified non-personal operational records. Guest read-back tokens must be protected, revocable and subject to controlled expiry. | OWNER APPROVED |
+| O-20f | Keep verification evidence private and retain it only as necessary for verification, review/appeal and applicable obligations; securely dispose of evidence when no longer justified while preserving a necessary verification outcome separately. Preserve important administrative audit events with minimal metadata, append-only controls and controlled archival/deletion; do not log sensitive contents. | OWNER APPROVED |
+| O-17a | Use restrictive foreign-key deletion for enquiries, verification history and audit-sensitive records. Do not cascade-delete historical or security-sensitive records automatically. Use anonymization/pseudonymization where identity is no longer needed but a justified historical record must remain. | OWNER APPROVED |
+| O-20g | Establish a documented retention schedule and review applicable Papua New Guinea legal/privacy obligations before commercial launch. Exact periods and legal interpretations must not be guessed; obtain appropriate legal/privacy review before setting them or implementing final deletion schedules. | OWNER APPROVED |
+
+**Remaining open items**
+
+- Exact retention periods for enquiries, verification evidence, reports, audit logs and closed accounts.
+- Legal basis, applicable PNG requirements, privacy notice wording and any required user-request handling, subject to qualified review.
+- Detailed deletion/anonymization procedures, backup expiry, archival controls and evidence of completed disposal.
+- Exact closure confirmation, appeal/reopening and exceptional account-recovery procedures.
+- This approval does not define a fixed number of days or years for any data category.
+
+This Batch 10 approval is documentation-only. It does not authorize database migrations, hosted Supabase changes, production changes, deployment, paid services, destructive operations or merge of PR #2.
