@@ -162,3 +162,12 @@ The owner approved all Batch 3 recommendations: separate administrator-controlle
 ### Batch 4 — property image storage and publication security (PROPOSED; awaiting owner approval)
 
 The reconstructed draft now proposes a dedicated public `property-images` bucket for listing photographs only; a UUID-based provider/property/image path; owner-only mutations; maximum 10 images per listing and 5 MiB per image; JPEG, PNG and WebP only; locking the image set while submitted; and treating image-set changes after approval as material changes that hide the listing during review. The proposal explicitly excludes private verification evidence from this bucket and notes that public-bucket objects are retrievable by anyone with the URL. No storage bucket, policy, migration or hosted resource has been created. Batch 4 requires owner approval or revision before these rules become binding.
+
+
+## 10. Batch 11 owner approval — schema and relationship baseline (9 December 2026)
+
+The owner approved the high-level schema baseline recorded in Section 14 of `docs/specifications/database-backend-specification-v1.0-draft.md`. The established 11 core tables are retained, their responsibilities and relationship directions are approved, and the baseline integrity/security rules are documented. The baseline resolves the earlier ambiguity around verification records (provider-scoped), reports (exactly one property/provider target), and audit events (trusted actor plus typed target descriptor).
+
+This is not yet a complete SQL-ready schema. Exact PostgreSQL types, nullability/defaults, detailed CHECK/UNIQUE constraints, indexes, FK delete/update actions, verification document cardinality, response representation, public provider-field allowlist, token lifecycle, administrator implementation, and retention periods remain detailed design work. The original approved specification remains unrecovered; this reconstructed draft remains transparently identified as a reconstruction.
+
+The next safe step is a focused technical schema/security review and completion of the exact column/constraint/index matrix before any migration is authored. The approval does not authorize migrations, RLS/grant implementation, hosted Supabase changes, storage/Auth configuration changes, deployment, paid services, destructive operations or PR #2 merge.
