@@ -166,3 +166,27 @@ Remaining technical details: trusted upload validation/content inspection, clean
 - Establish a documented retention schedule and review applicable PNG legal/privacy obligations before commercial launch. Exact periods and legal interpretations require appropriate review; do not guess them.
 - Remaining open: exact retention periods by data category; legal basis and privacy notice; backup expiry, archival and disposal evidence; detailed closure confirmation, appeal/reopening and exceptional recovery procedures.
 - Approval is documentation-only; no migrations, hosted Supabase or production changes, deployment, paid services, destructive operations or PR merge are authorized.
+
+
+## 14. Batch 11 owner approval — schema and relationship baseline (OWNER APPROVED — 9 December 2026)
+
+The owner approved retaining the established 11 core tables and adopting the table responsibilities, relationship directions and integrity principles recorded in Section 14 of the reconstructed specification. This resolves the high-level relationship questions as follows:
+
+- `profiles.id` ↔ `auth.users.id`: one-to-one UUID identity link.
+- `provider_profiles.profile_id` → `profiles.id`: unique FK, one provider profile per account.
+- `properties.provider_profile_id` → `provider_profiles.id`; `properties.location_id` → `locations.id`.
+- `locations.parent_location_id` → `locations.id` for the approved Province → District → LLG → Ward hierarchy.
+- `property_images.property_id` → `properties.id`.
+- `property_amenities.property_id` → `properties.id`; `property_amenities.amenity_id` → `amenities.id`; composite primary key on the pair.
+- `reservation_requests.property_id` → `properties.id`; `reservation_requests.provider_profile_id` → `provider_profiles.id`, with recipient derived from property ownership.
+- `verification_records.provider_profile_id` → `provider_profiles.id`.
+- `reports` targets exactly one of `properties` or `provider_profiles`; nullable reporter profile FK supports anonymous reports.
+- `admin_audit_logs` records a trusted actor identity and typed target descriptor; exact actor/target retention implementation remains a detailed design item.
+
+Integrity baseline: UUIDs, UTC timestamps, explicit FKs, unique provider profile per account, unique property/amenity pair, at most one primary image per property, exactly one report target, restricted public read interfaces, server-derived ownership, trusted admin operations, restrictive deletion for sensitive/history-bearing data, and no unapproved expansion beyond 11 core tables.
+
+The candidate fields and table responsibilities are documented in specification Section 14. They are the approved design baseline, not a claim that exact SQL types, nullability, defaults, every constraint or index are finalized. Remaining detailed design items include verification submission/document cardinality, response representation, public provider-field allowlist, exact constraints/indexes/FK actions, auth/admin implementation, retention periods and storage cleanup/validation.
+
+Batch 10's account lifecycle/privacy/retention direction is fully owner-approved; exact retention periods and PNG legal interpretations remain open and require appropriate review.
+
+This is documentation-only approval. No migrations, RLS/grant implementation, hosted Supabase changes, storage buckets/policies, Auth configuration changes, deployment, paid services, destructive actions or PR merge are authorized.
