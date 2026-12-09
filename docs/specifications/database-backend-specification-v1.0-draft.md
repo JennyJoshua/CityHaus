@@ -838,3 +838,85 @@ The owner approved all six Batch 10 recommendations. These decisions establish t
 - This approval does not define a fixed number of days or years for any data category.
 
 This Batch 10 approval is documentation-only. It does not authorize database migrations, hosted Supabase changes, production changes, deployment, paid services, destructive operations or merge of PR #2.
+
+
+## 14. Batch 11 owner approval — schema and relationship baseline (OWNER APPROVED — 9 December 2026)
+
+The owner approved the Batch 11 recommendation to retain the established 11 core tables, adopt the responsibilities and relationship baseline below, and use the integrity rules as the foundation for detailed schema design. This approval freezes the high-level table inventory and relationship direction; it does not claim that every candidate column, SQL type, nullability rule, constraint or index is already approved.
+
+### 14.1 Frozen Phase 1 core-table inventory
+
+1. `profiles` — Auth-linked private application account and account lifecycle.
+2. `provider_profiles` — individual/business provider identity and deliberately public provider information.
+3. `locations` — administrator-maintained Province → District → LLG → Ward directory.
+4. `properties` — provider-owned accommodation offers, pricing, location, moderation and publication state.
+5. `property_images` — metadata for public listing photographs in the dedicated public image bucket.
+6. `amenities` — administrator-maintained controlled amenities catalogue.
+7. `property_amenities` — property-to-amenity junction.
+8. `reservation_requests` — anonymous guest enquiries, provider routing and provider response data; an enquiry is not a confirmed booking.
+9. `verification_records` — private provider verification submissions, evidence references and trusted review outcomes.
+10. `reports` — private reports targeting one property or one provider profile.
+11. `admin_audit_logs` — protected append-only administrative event records.
+
+No twelfth core table is authorized or required by this baseline. Supporting views, functions, triggers, indexes, constraints, policies and storage objects are supporting implementation elements, not additions to the core-table inventory.
+
+### 14.2 Relationship baseline
+
+| Source | Relationship | Target | Baseline rule |
+|---|---|---|---|
+| `profiles.id` | one-to-one identity link | `auth.users.id` | Application profile matches the Auth user UUID. |
+| `provider_profiles.profile_id` | many-to-one FK with unique constraint | `profiles.id` | Enforce one provider profile per Auth-linked profile. |
+| `properties.provider_profile_id` | many-to-one FK | `provider_profiles.id` | Every property has one owning provider. |
+| `properties.location_id` | many-to-one FK | `locations.id` | Property selects an approved directory location; locality label remains separate. |
+| `locations.parent_location_id` | self-referencing FK | `locations.id` | Represents the approved administrative hierarchy; valid level transitions must be constrained. |
+| `property_images.property_id` | many-to-one FK | `properties.id` | Image metadata belongs to one property. |
+| `property_amenities.property_id` | many-to-one FK | `properties.id` | Junction membership. |
+| `property_amenities.amenity_id` | many-to-one FK | `amenities.id` | Junction membership; composite uniqueness on the pair. |
+| `reservation_requests.property_id` | many-to-one FK | `properties.id` | Enquiry concerns one property. |
+| `reservation_requests.provider_profile_id` | many-to-one FK | `provider_profiles.id` | Recipient is derived from property ownership and kept consistent with it. |
+| `verification_records.provider_profile_id` | many-to-one FK | `provider_profiles.id` | Verification is provider-scoped; evidence remains private. |
+| `reports.property_id` / `provider_profile_id` | exactly-one-target relationship | `properties.id` / `provider_profiles.id` | Exactly one target column is populated and validated. |
+| `reports.reporter_profile_id` | nullable FK | `profiles.id` | Null supports anonymous reporting; reporter identity remains private. |
+| `admin_audit_logs.actor_profile_id` | FK to trusted actor identity | `profiles.id` | Actor must be authorized by trusted server-side admin controls at event time. |
+
+For audit targets, retain a typed target descriptor (target type plus target UUID) rather than adding nullable foreign keys to every possible target table. The audit event remains historically useful even if the target is later anonymized or removed under an approved retention process. Exact referential strategy and actor retention handling must be detailed before SQL.
+
+### 14.3 Table responsibility and candidate field baseline
+
+The following candidate field groups guide detailed design. They are not a final SQL migration; exact names and types remain subject to the constraints and open items in 14.4.
+
+- **profiles:** Auth UUID primary key; account lifecycle state; private display/contact data; created/updated timestamps; optional closure lifecycle timestamps where justified.
+- **provider_profiles:** UUID primary key; unique profile FK; immutable-through-normal-profile-edit provider type (`individual` or `business`); public display name and description; separately classified private business/legal identity and explicitly allowlisted public contact fields; timestamps. Do not duplicate verification status as a provider-editable field.
+- **locations:** UUID primary key; name and controlled administrative level; parent FK; country identifier; active flag; optional directory coordinates only if validated and useful; timestamps. Locality/village/town labels on properties remain distinct from this administrative hierarchy.
+- **properties:** UUID primary key; owner and location FKs; optional locality/address/coordinates; title and description; controlled accommodation category; PGK price amount and explicit pricing basis, with amount nullable for quote-on-request; capacity; independent moderation and publication states; trusted reviewer metadata and timestamps; created/updated timestamps. Public visibility is a derived eligibility rule, not a client-writable flag.
+- **property_images:** UUID primary key; property FK; validated storage object path; alt text; display order; one-primary-image enforcement per property; created timestamp. No separate image moderation lifecycle in Phase 1.
+- **amenities:** UUID primary key; unique stable slug; name/description; active flag; display order; timestamps.
+- **property_amenities:** property and amenity FKs; composite primary key; creation timestamp.
+- **reservation_requests:** UUID primary key; property and derived recipient-provider FKs; required guest name, at least one contact method, requested dates, guest count and message; approved enquiry status; provider response content and sender/time association; protected guest read-back token verifier, expiry and revocation metadata; timestamps. Phase 1 supports one current response representation unless a future approved requirement justifies response history or another table.
+- **verification_records:** UUID primary key; provider FK; individual/business verification pathway; approved status; submission/review timestamps; trusted reviewer FK; provider-visible feedback; private internal notes; private evidence object references and metadata. Exact submission/document cardinality must be decided in detailed design without adding a core table.
+- **reports:** UUID primary key; exactly one property/provider target; nullable authenticated reporter FK; optional reporter contact only where justified; reason code and optional explanation; approved report status; trusted reviewer and timestamps; private review notes.
+- **admin_audit_logs:** UUID primary key; trusted actor identity; stable action identifier; typed target; timestamp; minimal non-sensitive context. Append-only behavior must be enforced at the database/trusted-service boundary.
+
+### 14.4 Integrity and security rules adopted as baseline
+
+- UUID identifiers, UTC timestamps, explicit foreign keys and least-privilege access.
+- Unique provider profile per application profile; unique property/amenity pair; one primary property image at most per property; exactly one report target.
+- Enquiry recipient must match the current owning provider of the referenced property when the enquiry is created; later property ownership changes are not an assumed workflow and must not silently reroute existing enquiries.
+- Provider ownership checks derive from authenticated identity and trusted relationships, never client-supplied owner IDs.
+- Public reads use restricted views or equivalent narrow interfaces. Private profile, enquiry, verification, report, moderation and audit fields are not exposed through broad anonymous table access.
+- Public property eligibility requires approved moderation, active publication, an eligible provider and no suspension/block. Material changes and approved image-set changes follow the approved re-review/hide workflow.
+- Administrator-only decisions and audit writes execute through trusted server-controlled operations. MFA is required for administrators before privileged work.
+- Sensitive/history-bearing records use restrictive deletion. No automatic cascade may erase enquiries, verification history or audit-sensitive evidence. Any cascade must be narrowly justified and documented.
+- Anonymous enquiry/report submission is validated and rate-limited server-side. Guest read-back credentials are high-entropy, protected, expiring and revocable.
+- Public listing images and private verification evidence use separate storage boundaries with the previously approved limits and access controls.
+- Data minimization, purpose limitation, retention review and controlled deletion/anonymization apply across all records. Exact retention periods are not guessed.
+
+### 14.5 Detailed design items still open — not a reason to expand table inventory
+
+Before producing migrations, complete and review: exact SQL data types/nullability/defaults; status storage strategy; category and pricing constraints; date semantics and guest-count bounds; coordinate validation; location directory source/import; amenity seed values; precise public provider-field allowlist; verification submission/document cardinality; enquiry response editing and token lifecycle; report contact/abuse controls; administrator role mapping/bootstrap and MFA/session revocation implementation; FK delete/update actions; indexes; storage cleanup and trusted file-content validation; SMTP provider/configuration; privacy notice, applicable PNG legal review, retention periods, backup expiry and disposal evidence.
+
+Batch 10's account lifecycle, privacy and retention approval is the current owner-approved direction and supersedes any earlier statement that O-20 was only partially approved. It does not approve guessed retention periods or legal interpretations.
+
+### 14.6 Approval boundary
+
+Batch 11 approval authorizes this documentation baseline and preparation of a detailed schema/security review. It does **not** authorize SQL migrations, RLS/grant implementation, hosted Supabase changes, Storage bucket/policy creation, Auth configuration changes, deployment, paid services, destructive operations, production launch or PR #2 merge. Each such implementation or release gate remains subject to its own review and explicit owner authorization.
