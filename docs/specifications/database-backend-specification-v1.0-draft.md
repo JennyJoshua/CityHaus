@@ -1,7 +1,7 @@
-# CityHaus Database and Backend Specification v1.0 — Reconstructed Draft
+# CityHaus Database and Backend Specification v1.0 — Consolidated Owner-Approved Baseline
 
-**Document status:** Reconstructed technical draft — owner review required  
-**Version:** 1.0-draft  
+**Document status:** Consolidated owner-approved Phase 1 schema baseline; implementation details and release gates remain controlled  
+**Version:** 1.0  
 **Date:** 14 November 2026  
 **Product:** CityHaus  
 **Repository:** `JennyJoshua/CityHaus`  
@@ -920,3 +920,78 @@ Batch 10's account lifecycle, privacy and retention approval is the current owne
 ### 14.6 Approval boundary
 
 Batch 11 approval authorizes this documentation baseline and preparation of a detailed schema/security review. It does **not** authorize SQL migrations, RLS/grant implementation, hosted Supabase changes, Storage bucket/policy creation, Auth configuration changes, deployment, paid services, destructive operations, production launch or PR #2 merge. Each such implementation or release gate remains subject to its own review and explicit owner authorization.
+
+
+---
+
+# Consolidated owner-approved schema baseline — Batches 11–13
+
+**Approval status:** OWNER APPROVED — 10 December 2026  
+**Authority:** This section supplements and supersedes earlier OPEN/PROPOSED statements where expressly resolved below. It does not claim that the lost original specification was recovered. It is the authoritative retained reconstruction of the approved Phase 1 baseline.
+
+## A. Frozen core schema and technical foundation
+
+The owner confirms the 11-table inventory and relationship baseline in Batch 11. No additional core table is authorized:
+
+1. `profiles`
+2. `provider_profiles`
+3. `locations`
+4. `properties`
+5. `property_images`
+6. `amenities`
+7. `property_amenities`
+8. `reservation_requests`
+9. `verification_records`
+10. `reports`
+11. `admin_audit_logs`
+
+Supporting views, functions, triggers, indexes, constraints, policies, storage objects and migration metadata do not expand the core inventory.
+
+Batch 12 technical recommendations are approved: UUID identifiers; UTC timestamps; PostgreSQL CHECK constraints for controlled states; explicit foreign keys; restrictive deletion for history/security-sensitive records; reviewed indexes; narrow public projections; explicit grants and RLS; trusted ownership derivation; protected anonymous-write operations; hashed guest-token verifiers; protected administrator authorization and MFA; private verification evidence; and CityHaus-specific negative/positive security tests.
+
+The detailed candidate column/type matrix and security requirements in the approved Batch 12 review are part of this baseline. They must be reconciled into migration-ready definitions and tested; they are not themselves executed SQL.
+
+## B. Batch 13 owner-approved policy decisions
+
+The owner approved all twelve Batch 13 recommendations on 10 December 2026:
+
+1. **Public provider fields:** Public display name, provider type label, public description, and only contact channels explicitly enabled by the provider (phone, email and/or WhatsApp). Each channel is independently opt-in and revocable. Legal identity, private account/contact details, verification evidence, reviewer notes and personal address remain private.
+2. **Public listing eligibility:** Property moderation must be approved; publication active; provider account active; authoritative provider verification outcome verified; and no administrative hold/suspension may apply. The public read interface enforces every condition.
+3. **Re-verification:** A pending re-submission does not silently erase a still-valid verified outcome. An administrator may explicitly suspend eligibility if evidence is stale, disputed or unsafe. The current authoritative verification outcome and effective date must be deterministic.
+4. **Non-material edits:** Only availability notes, check-in/check-out instructions and operational contact instructions are eligible for no-review edits. All other fields default to material, including title, description, category, location/locality, pricing/basis, capacity, core amenities and all images. Material edits hide the listing pending re-review.
+5. **Anonymous write boundary:** Anonymous enquiry/report submission and guest-token issuance occur only through a trusted server-side function/boundary. It validates input, derives the provider from property ownership, applies rate limits and bot checks, and never exposes service-role credentials. No direct anonymous INSERT/UPDATE grants on core tables.
+6. **Location source:** The official PNG NSO administrative hierarchy is the preferred source, conditional on verifying dataset currency, coverage, identifiers and reuse terms. If a suitable dataset is unavailable, use a small administrator-curated directory with recorded provenance. Do not invent or bulk-import unverified records.
+7. **Administrator bootstrap:** One-time owner-controlled bootstrap through a private server-side operation using a short-lived secret supplied outside the client and never committed. Record an audit event, immediately retire the bootstrap path, and require TOTP MFA before privileged operations.
+8. **Retention:** Do not guess retention periods. Approve category-specific periods only after qualified PNG legal/privacy review. This remains a pre-commercial-launch gate; no premature automatic deletion schedule is authorized.
+9. **Guest token:** Use a high-entropy random token, return it once, store only a cryptographic verifier/hash, enforce expiry and revocation, never log the token, and do not use predictable enquiry IDs as credentials. No insecure email/phone lookup recovery in Phase 1.
+10. **Enquiry response:** Keep one current provider response on the enquiry record. Provider may edit/replace it while open, preserving sender and last-updated time. Provider transitions are limited to new → viewed → responded → closed; spam is reserved for trusted abuse/admin handling. Administrator intervention is audited.
+11. **Admin authorization:** Choose one authoritative private role mapping or protected server-managed claim at implementation. Re-check administrator authorization and MFA assurance server-side for each privileged action; audit actions, atomically with the action where feasible.
+12. **Amenities:** Begin with a small reviewed PNG accommodation amenities catalogue; stable slugs, admin-only maintenance, providers select active entries only. No unreviewed bulk import.
+
+## C. Public listing and enquiry invariants
+
+Public listing eligibility is a backend-enforced conjunction of the five requirements in B.2. A client-side visibility filter is not sufficient.
+
+An enquiry is a request for provider contact, not a confirmed booking. It does not lock availability, guarantee dates, take payment or create a booking. The recipient provider is derived from the property owner at submission time. No Phase 1 ownership-transfer workflow is assumed; existing enquiries are not silently rerouted.
+
+## D. Release gates and unresolved operational evidence
+
+The following are deliberately not assigned invented values or mechanisms and remain blockers for the affected release activities:
+
+- Exact retention periods, legal basis, privacy notice and controlled deletion/anonymization schedule after qualified PNG legal/privacy review.
+- Validation of the NSO dataset's availability, currency, coverage, identifiers and reuse terms; provenance-recorded admin-curated fallback if unsuitable.
+- Production SMTP/email sender, deliverability, ownership, quotas and cost; no paid service is approved.
+- Exact trusted runtime/Edge Function deployment and secret-management design, to be tested before hosted configuration.
+- Exact Supabase Auth MFA enforcement/session revocation mechanics and administrator recovery/bootstrap operational runbook.
+- Account closure, appeals/reopening and exceptional recovery details.
+- Commercial launch licensing clearance for inherited code and assets.
+- Final migration-level choices requiring concrete validation: monetary precision, date/time semantics, guest-count bounds, exact verification submission/document cardinality, deterministic current-verification selection/expiry, detailed FK update/delete actions, index/query plan and storage cleanup process.
+
+Retention policy approval is a pre-commercial-launch gate. It must not be converted into arbitrary database defaults or deletion jobs merely to complete the schema.
+
+## E. Implementation and release authorization boundary
+
+This consolidated specification approval is documentation approval only. It does not authorize writing/applying SQL migrations, implementing RLS/grants or Storage policies, creating buckets, configuring hosted Auth/SMTP, selecting/modifying a hosted Supabase project, deployment, paid services, destructive operations, commercial launch or merging this draft PR.
+
+Before implementation, prepare migration-ready definitions and CityHaus-specific tests in a separate reviewable implementation PR. The owner must explicitly authorize implementation. Hosted migrations and production deployment require separate explicit approvals and a reviewed backup/rollback plan.
+
