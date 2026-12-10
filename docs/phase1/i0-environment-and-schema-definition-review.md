@@ -26,7 +26,7 @@ The approved inventory remains exactly 11 core tables:
 
 Supporting views, indexes, constraints, triggers, functions and Storage objects do not expand this inventory.
 
-**Current I-0 result: NOT VALIDATED.** The repository configuration targets PostgreSQL 17, but the recorded preparation environment ran PostgreSQL 16.15. Docker and the Supabase local stack were not started, and no Supabase CLI compatibility run was recorded. The newly created hosted CityHaus project reports PostgreSQL 17.12; that confirms the hosted engine version only and is not evidence that the local toolchain or migrations work.
+**Current I-0 result: NOT VALIDATED.** The repository configuration targets PostgreSQL 17, but the recorded preparation environment ran PostgreSQL 16.15. Docker and the Supabase local stack were not started, and no Supabase CLI compatibility run was recorded. The newly created hosted CityHaus project reports PostgreSQL 17.12; that confirms the hosted engine version only and is not evidence that the local toolchain or migrations work. The PR-only compatibility workflow is present on this PR's target preparation branch so GitHub can execute it; no workflow or code was added to `main`.
 
 ## 2. Environment compatibility register
 
