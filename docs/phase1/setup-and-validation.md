@@ -43,3 +43,12 @@ npx supabase test db
 ## Completed vs pending
 
 Completed: structure, conventions, assessment, decision register, matrix template, requirements, guardrails, harness, runners. Pending/blocked: migrations, policies, grants, storage, behavioural tests, admin tests.
+
+
+## Owner-approved specification and implementation gate — 10 December 2026
+
+The retained Database and Backend Specification v1.0 reconstruction is now owner-approved at the policy/schema-baseline level (Batches 1–13). The original lost document remains unrecovered. Migration implementation is still not authorized.
+
+The proposed PostgreSQL 17 local configuration has not been validated in the recorded environment: tests ran on PostgreSQL 16.15, Docker was unavailable, and no Supabase local stack was started. Do not claim local Supabase compatibility or clean migration application until a supported local environment is available and the actual migrations are tested.
+
+Before implementation, prepare exact SQL definitions and CityHaus-specific test cases from the approved specification. Obtain separate owner authorization. Never point the disposable test runners at a hosted database. Hosted migrations and production deployment require separate explicit approval and backup/rollback review.
