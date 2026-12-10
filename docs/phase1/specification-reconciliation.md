@@ -171,3 +171,18 @@ The owner approved the high-level schema baseline recorded in Section 14 of `doc
 This is not yet a complete SQL-ready schema. Exact PostgreSQL types, nullability/defaults, detailed CHECK/UNIQUE constraints, indexes, FK delete/update actions, verification document cardinality, response representation, public provider-field allowlist, token lifecycle, administrator implementation, and retention periods remain detailed design work. The original approved specification remains unrecovered; this reconstructed draft remains transparently identified as a reconstruction.
 
 The next safe step is a focused technical schema/security review and completion of the exact column/constraint/index matrix before any migration is authored. The approval does not authorize migrations, RLS/grant implementation, hosted Supabase changes, storage/Auth configuration changes, deployment, paid services, destructive operations or PR #2 merge.
+
+
+---
+
+## Final reconciliation update — 10 December 2026
+
+**Status: DOCUMENTATION BASELINE APPROVED; IMPLEMENTATION NOT AUTHORIZED.**
+
+This report's original 10 November 2026 conclusion ("BLOCKED — exact approved Specification v1.0 text is not present") was accurate when written. The original source document remains unrecovered. Since then, the owner has approved a retained reconstruction in controlled batches through Batch 13. The consolidated approval addendum in `docs/specifications/database-backend-specification-v1.0-draft.md` is now the authoritative Phase 1 policy/schema baseline; the approved Batch 12 and Batch 13 review records provide supporting details.
+
+The following are resolved at the owner-approved policy level: 11-table inventory and relationships; UUID/UTC conventions and PostgreSQL constraints; provider/public data boundary; listing moderation/publication/eligibility; provider verification and re-verification; property material-edit rules; location hierarchy and source-validation approach; image/evidence storage boundaries; enquiry and guest-token behavior; reports; admin bootstrap/authorization/MFA requirements; audit safeguards; retention principles and commercial-launch gate.
+
+The original sections above remain as a historical record of the earlier review and must not be read as the current decision register where later owner-approved addenda supersede them. Migration-level details still require engineering specification and test evidence: exact types/nullability/defaults, monetary precision, date/time semantics, verification submission/current-outcome cardinality, FK actions, indexes/query plans, runtime/secret management, SMTP, Auth MFA/session revocation and storage cleanup. Retention durations and legal/privacy basis remain unresolved pending qualified PNG review.
+
+No SQL migration, RLS/grant, Storage policy, hosted Supabase configuration, deployment, paid service or destructive action is authorized by this reconciliation. The implementation gate is separate explicit owner authorization.
