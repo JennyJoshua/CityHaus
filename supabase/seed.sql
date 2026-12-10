@@ -1,4 +1,6 @@
--- Intentionally empty.
--- No seed data is defined for Phase 1 until the Database and Backend
--- Specification v1.0 is available (lookup values such as amenities and
--- locations remain an open decision).
+-- No seed data is currently defined.
+-- The schema/policy baseline is owner-approved, but reference data must not be
+-- invented. Seed amenities only after the small reviewed catalogue is approved
+-- for import. Seed locations only after the NSO dataset is validated for
+-- currency, coverage, identifiers and reuse terms; otherwise use an
+-- administrator-curated directory with provenance. No production records here.
