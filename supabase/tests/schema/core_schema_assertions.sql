@@ -21,14 +21,14 @@ DECLARE
   v_audit uuid := gen_random_uuid();
   v_blocked boolean;
 BEGIN
-  SELECT array_agg(tablename ORDER BY tablename)
+  SELECT array_agg(tablename::text ORDER BY tablename::text)
     INTO actual_tables
     FROM pg_tables
    WHERE schemaname = 'public'
      AND tablename = ANY(expected_tables);
 
   IF actual_tables IS DISTINCT FROM (
-    SELECT array_agg(x ORDER BY x) FROM unnest(expected_tables) AS x
+    SELECT array_agg(value ORDER BY value) FROM unnest(expected_tables) AS u(value)
   ) THEN
     RAISE EXCEPTION 'Expected all 11 CityHaus core tables; found %', actual_tables;
   END IF;
