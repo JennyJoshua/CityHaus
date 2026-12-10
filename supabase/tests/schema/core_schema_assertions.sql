@@ -101,7 +101,7 @@ BEGIN
       guest_count, message, guest_token_hash, guest_token_expires_at
     ) VALUES (
       v_property, v_provider, 'No Contact', current_date, current_date + 1,
-      1, 'invalid fixture', gen_random_bytes(32), now() + interval '1 day'
+      1, 'invalid fixture', decode(repeat('ab', 32), 'hex'), now() + interval '1 day'
     );
   EXCEPTION WHEN check_violation THEN v_blocked := true;
   END;
@@ -114,7 +114,7 @@ BEGIN
       guest_count, message, guest_token_hash, guest_token_expires_at
     ) VALUES (
       v_property, v_provider, 'Bad Dates', '+67570000000', current_date + 1, current_date,
-      1, 'invalid fixture', gen_random_bytes(32), now() + interval '1 day'
+      1, 'invalid fixture', decode(repeat('ab', 32), 'hex'), now() + interval '1 day'
     );
   EXCEPTION WHEN check_violation THEN v_blocked := true;
   END;
