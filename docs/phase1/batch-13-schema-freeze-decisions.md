@@ -1,6 +1,6 @@
 # CityHaus Batch 13 — Final Schema Freeze and Outstanding Decisions
 
-**Status:** Owner decision review required  
+**Status:** OWNER APPROVED — Batch 13 recommendations approved 10 December 2026  
 **Date:** 9 December 2026  
 **Base:** `main` at `31e0ab17b1b8b6a14eec65d7c61b13d24bc1124d`  
 **Scope:** Documentation and schema-freeze recommendations only
@@ -9,7 +9,7 @@
 
 Batch 13 reconciles the approved Batch 1–12 decisions and proposes explicit resolutions for the remaining product-policy and operational choices needed before a final Phase 1 schema can be frozen.
 
-This is a decision proposal, not an approved replacement for the reconstructed Database and Backend Specification v1.0. No SQL, migrations, RLS/grants, Storage policies, Auth configuration, hosted Supabase changes, deployment, paid service, destructive operation or merge of PR #2 is authorized by this document.
+This document records the owner-approved Batch 13 resolutions and is an authoritative addendum to the reconstructed Database and Backend Specification v1.0. The final consolidated specification remains in PR #2 until reconciliation is complete. No SQL, migrations, RLS/grants, Storage policies, Auth configuration, hosted Supabase changes, deployment, paid service, destructive operation or merge of PR #2 is authorized by this document.
 
 The 11-table inventory and high-level relationships approved in Batch 11, plus the technical direction approved in Batch 12, remain unchanged.
 
@@ -28,7 +28,7 @@ The following are treated as settled and are not reopened by Batch 13:
 
 ## 3. Remaining decisions — recommended resolutions
 
-The table below separates decisions that can be resolved as Phase 1 product defaults from matters that require evidence or qualified review. Recommendations become binding only after owner approval.
+The table below records the owner-approved Phase 1 product defaults and separates matters that still require evidence or qualified review.
 
 | ID | Outstanding decision | Batch 13 recommendation | Why |
 |---|---|---|---|
@@ -47,7 +47,7 @@ The table below separates decisions that can be resolved as Phase 1 product defa
 
 ## 4. Detailed schema freeze rules proposed
 
-Subject to owner approval of the applicable rows above:
+The following rules are owner-approved and binding for Phase 1:
 
 ### 4.1 Public listing eligibility
 
@@ -121,7 +121,26 @@ The schema is ready for a final v1.0 freeze only when:
 - Retention schedule is either approved for implementation or explicitly marked as a commercial-launch blocker with no premature deletion job.
 - No change expands the approved 11 core tables.
 
-## 8. Approval boundary
+## 8. Owner approval record — Batch 13 (10 December 2026)
 
-This Batch 13 document is a proposal for owner review. It does not authorize SQL migrations, RLS/grant implementation, Storage bucket/policy creation, hosted Supabase changes, Auth/SMTP configuration, deployment, paid services, destructive operations, commercial launch or merging PR #2.
+The owner explicitly approved all 12 Batch 13 recommendations. These decisions are documentation-approved and may be incorporated into the consolidated Phase 1 schema specification:
+
+- Public provider field allowlist with independently opt-in/revocable contact channels; private identity/contact data and verification internals excluded from public output.
+- Public listing eligibility requires approved moderation, active publication, active provider account, verified authoritative provider outcome and no administrative hold.
+- Pending re-verification does not silently revoke a still-valid verified outcome; administrators retain explicit suspension authority.
+- Narrow non-material edit allowlist; all other unlisted fields default to material and require re-review.
+- Anonymous enquiry/report writes and guest-token issuance occur only through a trusted server-side boundary; no direct anonymous table writes.
+- PNG NSO administrative hierarchy is the preferred location source, conditional on validating dataset currency, coverage, identifiers and reuse terms; otherwise use a provenance-recorded admin-curated directory.
+- One-time owner-controlled administrator bootstrap, short-lived secret, immediate retirement, audit event and TOTP MFA before privileged work.
+- No guessed retention periods; approved schedule and qualified PNG legal/privacy review remain pre-commercial-launch gates.
+- High-entropy guest token, verifier/hash stored only, one-time return, expiry/revocation, no logging and no insecure recovery channel.
+- One current enquiry response; defined provider/admin transition boundaries and audit for administrative intervention.
+- Server-side re-check of administrator authorization and MFA assurance for each privileged operation, with auditable actions.
+- Small reviewed admin-managed amenities seed catalogue with stable slugs.
+
+These approvals do not waive the outstanding evidence/release gates in Section 5, particularly retention periods/legal review, location dataset validation, SMTP selection, runtime/secret-management design, Auth MFA/session-revocation verification, account recovery details and licensing clearance.
+
+## 9. Approval boundary
+
+This Batch 13 document records approved product and technical policy decisions. It does not authorize SQL migrations, RLS/grant implementation, Storage bucket/policy creation, hosted Supabase changes, Auth/SMTP configuration, deployment, paid services, destructive operations, commercial launch or merging PR #2.
 
