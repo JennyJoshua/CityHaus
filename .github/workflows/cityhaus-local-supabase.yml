@@ -1,4 +1,5 @@
 name: CityHaus local Supabase compatibility
+# All database assertions run only against the disposable CI stack.
 
 on:
   pull_request:
