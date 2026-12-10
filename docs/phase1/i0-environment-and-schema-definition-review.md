@@ -1,0 +1,349 @@
+# CityHaus I-0 — Environment Compatibility and Exact Schema Definition Review
+
+**Status:** Local-only engineering preparation; review draft  
+**Baseline:** Owner-approved Batches 1–13 and Batch 14 implementation-readiness plan  
+**Parent:** `phase1/supabase-db-foundation`  
+**Scope:** Environment evidence and exact schema-definition review only  
+**Hosted boundary:** No hosted SQL, migrations, Auth, Storage, secrets, deployment or project configuration
+
+## 1. Purpose and result
+
+This package begins I-0 and prepares the I-1 relational-schema implementation without silently filling unresolved product or security decisions.
+
+The approved inventory remains exactly 11 core tables:
+
+1. `profiles`
+2. `provider_profiles`
+3. `locations`
+4. `properties`
+5. `property_images`
+6. `amenities`
+7. `property_amenities`
+8. `reservation_requests`
+9. `verification_records`
+10. `reports`
+11. `admin_audit_logs`
+
+Supporting views, indexes, constraints, triggers, functions and Storage objects do not expand this inventory.
+
+**Current I-0 result: NOT VALIDATED.** The repository configuration targets PostgreSQL 17, but the recorded preparation environment ran PostgreSQL 16.15. Docker and the Supabase local stack were not started, and no Supabase CLI compatibility run was recorded. The newly created hosted CityHaus project reports PostgreSQL 17.12; that confirms the hosted engine version only and is not evidence that the local toolchain or migrations work.
+
+## 2. Environment compatibility register
+
+| Component | Required/target | Evidence available | Result |
+|---|---|---|---|
+| PostgreSQL major | 17 | Hosted CityHaus reports PostgreSQL 17.12. Local preparation tests used 16.15. | Local NOT VALIDATED |
+| Supabase CLI | Pinned, reproducible version | No successful local-stack run or version record found. | NOT VALIDATED |
+| Docker Engine | Supported local container runtime | Docker was unavailable in the recorded preparation environment. | NOT AVAILABLE in prior environment |
+| Supabase local stack | Disposable local instance | No `supabase start` / `supabase db reset` evidence. | NOT RUN |
+| Migration engine | Clean apply and deterministic reset | No CityHaus migration files exist; migration directory contains only `.gitkeep`. | NOT RUN |
+| Database tests | pgTAP plus CityHaus-specific authorization tests | Generic guardrail/identity harness exists, but it is not CityHaus schema evidence. | NOT RUN against CityHaus |
+| Storage tests | Local Supabase Storage | No buckets or policies implemented. | NOT RUN |
+
+### 2.1 Required local-only validation environment
+
+Because the owner works Android-first and does not have a local PC/Docker workflow, the practical validation route should be a GitHub-hosted ephemeral runner, subject to a reviewed workflow design.
+
+The runner must:
+- use an ephemeral GitHub-hosted Linux runner;
+- install a pinned Supabase CLI version and use the repository's committed local config;
+- start only the local Supabase stack and its disposable containers;
+- verify the actual local database reports PostgreSQL 17;
+- run clean reset, migration checks and CityHaus tests;
+- use no hosted Supabase project reference, access token, service-role key, database password or production secret;
+- have no Render deploy hook or deployment job;
+- run for pull requests only, with least-privilege workflow permissions;
+- publish concise test summaries and retain diagnostic logs as workflow artifacts where safe.
+
+Before adding a workflow, inspect existing repository workflows and deployment triggers to prove that a PR test cannot trigger a production deploy. If that cannot be established, do not add or run the workflow until the trigger boundary is corrected and reviewed.
+
+A GitHub runner can validate the committed code in an ephemeral environment; it does not establish that the owner's phone can run Docker locally. The result must be described accurately.
+
+### 2.2 Local configuration review
+
+Existing `supabase/config.toml` is local-development configuration and contains:
+- `project_id = "cityhaus"`;
+- `[db].major_version = 17`;
+- local API, database and Studio ports;
+- migrations enabled with no schema paths;
+- an empty seed file;
+- Storage enabled with a 50 MiB global local limit;
+- local Auth URL/redirect defaults and email confirmations disabled.
+
+The 50 MiB local Storage global limit is not the product-level file policy. The approved per-object rules remain 5 MiB for public property images and 10 MiB for private verification evidence; trusted upload validation and bucket-specific limits must enforce these independently. The local Auth settings are not production approval and must not be copied to the hosted project.
+
+Do not run `supabase link`, `supabase db push`, `supabase migration up`, or any remote-targeting command as part of I-0.
+
+## 3. Cross-cutting SQL conventions
+
+The following are the approved technical baseline:
+- UUID primary keys; `gen_random_uuid()` for generated IDs, except Auth-derived `profiles.id`.
+- `timestamptz NOT NULL DEFAULT now()` for UTC timestamps.
+- Trusted `BEFORE UPDATE` timestamp triggers on mutable tables.
+- `text` status columns with named CHECK constraints; no PostgreSQL enum dependency.
+- Phase 1 currency fixed to `PGK`; monetary amounts use `numeric(12,2)`, never floating point.
+- Requested check-in/check-out use `date`.
+- Optional coordinates use nullable `numeric(9,6)` latitude/longitude, range-checked and paired; no PostGIS.
+- Explicit foreign keys; `ON DELETE RESTRICT ON UPDATE RESTRICT` by default.
+- Row-local rules use CHECK constraints; cross-row ownership/hierarchy invariants use reviewed composite FKs or narrow trusted triggers.
+- Every field must have a documented type, nullability, default, constraint, ownership, mutability, privacy classification, FK action and index justification before SQL is written.
+- Do not invent text-length, capacity, retention, location-code or rate-limit values.
+
+## 4. Table definition matrix
+
+The following is the proposed implementation matrix reconciled from Batch 12 technical recommendations and Batch 13 owner-approved product decisions. It is a review specification, not SQL.
+
+### 4.1 `profiles`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `id` | uuid | NOT NULL; no default | PK; FK to `auth.users(id)`; RESTRICT delete/update; Auth identity |
+| `account_status` | text | NOT NULL; `active` | CHECK: `active`, `suspended`, `closure_pending`, `closed`; restricted lifecycle field |
+| `display_name` | text | NOT NULL | Private account profile; public provider display name is separate |
+| `contact_email` | text | NULL | Private; do not duplicate Auth credential without need |
+| `contact_phone` | text | NULL | Private |
+| `created_at` | timestamptz | NOT NULL; `now()` | UTC |
+| `updated_at` | timestamptz | NOT NULL; `now()` | Trusted trigger |
+| `closed_at` | timestamptz | NULL | Closure timestamp; CHECK closed state consistency |
+
+Provider cannot set restricted account states or reopen a closed account. No public base-table access.
+
+### 4.2 `provider_profiles`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `id` | uuid | NOT NULL; `gen_random_uuid()` | PK |
+| `profile_id` | uuid | NOT NULL | UNIQUE FK to `profiles(id)`; RESTRICT |
+| `provider_type` | text | NOT NULL | CHECK `individual` / `business`; immutable via ordinary profile update |
+| `public_display_name` | text | NOT NULL | Public allowlisted |
+| `public_description` | text | NULL | Public allowlisted |
+| `business_legal_name` | text | NULL | Private business identity only; never public |
+| `public_email` | text | NULL | Public only when explicitly opted in |
+| `public_phone` | text | NULL | Public only when explicitly opted in |
+| `public_whatsapp` | text | NULL | Public only when explicitly opted in |
+| `created_at` | timestamptz | NOT NULL; `now()` | UTC |
+| `updated_at` | timestamptz | NOT NULL; `now()` | Trusted trigger |
+
+Public projection is limited to public display name, provider type label, public description and independently opted-in contact channels. Private account contacts, legal identity, verification internals and reviewer notes are excluded. Presence/null semantics for each contact channel must be consistent in API and UI; no automatic copying from private profile contacts.
+
+### 4.3 `locations`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `id` | uuid | NOT NULL; `gen_random_uuid()` | PK |
+| `name` | text | NOT NULL | Official/admin-curated name |
+| `location_type` | text | NOT NULL | CHECK `province`, `district`, `llg`, `ward` |
+| `parent_location_id` | uuid | NULL | Self-FK RESTRICT; only Province root has no parent |
+| `country_code` | char(2) | NOT NULL; `PG` | CHECK fixed to `PG` |
+| `is_active` | boolean | NOT NULL; `true` | Admin-controlled |
+| `created_at` | timestamptz | NOT NULL; `now()` | UTC |
+| `updated_at` | timestamptz | NOT NULL; `now()` | Trusted trigger |
+
+Hierarchy transitions must be validated (Province → District → LLG → Ward) by a narrow trusted trigger/import path. No provider can create or edit administrative directory rows. Do not invent official codes or normalized-name uniqueness before the NSO source and duplicate-name behavior are verified.
+
+### 4.4 `properties`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `id` | uuid | NOT NULL; `gen_random_uuid()` | PK |
+| `provider_profile_id` | uuid | NOT NULL | FK to `provider_profiles(id)`; RESTRICT |
+| `location_id` | uuid | NOT NULL | FK to `locations(id)`; RESTRICT |
+| `locality_label` | text | NULL | Separate from administrative hierarchy |
+| `address_text` | text | NULL | Listing location detail; no personal address in public projection |
+| `title` | text | NOT NULL | Material field |
+| `description` | text | NOT NULL | Material field |
+| `property_type` | text | NOT NULL | CHECK ten approved categories |
+| `latitude` | numeric(9,6) | NULL | Range -90 to 90; paired with longitude |
+| `longitude` | numeric(9,6) | NULL | Range -180 to 180; paired with latitude |
+| `price_amount` | numeric(12,2) | NULL | Positive when not quote-on-request |
+| `currency_code` | char(3) | NOT NULL; `PGK` | CHECK fixed to PGK |
+| `pricing_basis` | text | NOT NULL | CHECK six approved bases |
+| `capacity` | integer | NOT NULL | Positive; no unapproved category-specific range |
+| `moderation_status` | text | NOT NULL; `draft` | CHECK `draft`, `submitted`, `approved`, `rejected`, `suspended`; admin-controlled except provider submission/withdrawal transitions |
+| `publication_status` | text | NOT NULL; `inactive` | CHECK `active`, `inactive`; provider-controlled only through approved workflow |
+| `availability_notes` | text | NULL | Approved non-material operational field |
+| `check_in_instructions` | text | NULL | Approved non-material operational field |
+| `check_out_instructions` | text | NULL | Approved non-material operational field |
+| `operational_contact_instructions` | text | NULL | Approved non-material operational field |
+| `submitted_at` | timestamptz | NULL | Workflow timestamp |
+| `reviewed_at` | timestamptz | NULL | Trusted reviewer timestamp |
+| `reviewed_by` | uuid | NULL | FK to `profiles(id)`; RESTRICT |
+| `provider_visible_review_reason` | text | NULL | Provider feedback; distinct from private reviewer notes |
+| `created_at` | timestamptz | NOT NULL; `now()` | UTC |
+| `updated_at` | timestamptz | NOT NULL; `now()` | Trusted trigger |
+
+The five-condition public predicate is mandatory: moderation approved; publication active; provider account active; authoritative provider verification outcome verified; no administrative hold. It is derived, never a client-writable flag.
+
+The non-material allowlist is exactly the approved operational groups above. All unlisted fields, including title, description, category, location/locality, pricing/basis, capacity, amenities and all images, are material and trigger atomic hide/re-review.
+
+**Review note:** The exact representation of the administrative hold is not added as a speculative client-writable column. It must be selected as a trusted, auditable implementation mechanism (for example, a restricted property/provider control field) before SQL.
+
+### 4.5 `property_images`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `id` | uuid | NOT NULL; `gen_random_uuid()` | PK |
+| `property_id` | uuid | NOT NULL | FK to `properties(id)`; RESTRICT |
+| `storage_path` | text | NOT NULL | UNIQUE; trusted path convention `<provider_uuid>/<property_uuid>/<image_uuid>.<ext>` |
+| `alt_text` | text | NOT NULL | Non-sensitive image description |
+| `display_order` | integer | NOT NULL; `0` | CHECK >= 0 |
+| `is_primary` | boolean | NOT NULL; `false` | Partial unique index: at most one primary per property |
+| `created_at` | timestamptz | NOT NULL; `now()` | UTC |
+
+Limits: JPEG/PNG/WebP, 5 MiB each, max 10 per property. Actual bytes/content and aggregate count are checked at trusted upload boundary. Public bucket direct-URL exposure caveat remains mandatory; no image uploads before the explicit exposure decision.
+
+### 4.6 `amenities`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `id` | uuid | NOT NULL; `gen_random_uuid()` | PK |
+| `name` | text | NOT NULL | Admin catalogue |
+| `slug` | text | NOT NULL | UNIQUE stable lowercase identifier |
+| `description` | text | NULL | Catalogue description |
+| `is_active` | boolean | NOT NULL; `true` | Admin-controlled |
+| `display_order` | integer | NOT NULL; `0` | CHECK >= 0 |
+| `created_at` | timestamptz | NOT NULL; `now()` | UTC |
+| `updated_at` | timestamptz | NOT NULL; `now()` | Trusted trigger |
+
+No seed rows until a small PNG accommodation amenity catalogue is reviewed and approved.
+
+### 4.7 `property_amenities`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `property_id` | uuid | NOT NULL | FK to `properties(id)`; RESTRICT |
+| `amenity_id` | uuid | NOT NULL | FK to `amenities(id)`; RESTRICT |
+| `created_at` | timestamptz | NOT NULL; `now()` | UTC |
+
+Composite PK `(property_id, amenity_id)`. Provider can select only active amenities for own property. Public read follows the five-condition property eligibility predicate.
+
+### 4.8 `reservation_requests`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `id` | uuid | NOT NULL; `gen_random_uuid()` | PK |
+| `property_id` | uuid | NOT NULL | Part of composite FK to `properties(id, provider_profile_id)` |
+| `provider_profile_id` | uuid | NOT NULL | Recipient derived server-side; same composite FK |
+| `guest_name` | text | NOT NULL | Private guest data |
+| `guest_email` | text | NULL | Private; at least one contact field required |
+| `guest_phone` | text | NULL | Private; at least one contact field required |
+| `check_in` | date | NOT NULL | Requested date only |
+| `check_out` | date | NOT NULL | CHECK > check_in |
+| `guest_count` | integer | NOT NULL | CHECK > 0; category-specific upper bounds not invented |
+| `message` | text | NOT NULL | Private guest message |
+| `status` | text | NOT NULL; `new` | CHECK `new`, `viewed`, `responded`, `closed`, `spam`; spam reserved for trusted abuse/admin operation |
+| `provider_response` | text | NULL | One current response only |
+| `response_by_profile_id` | uuid | NULL | FK to `profiles(id)`; must match owning provider identity |
+| `responded_at` | timestamptz | NULL | Last response timestamp |
+| `guest_token_hash` | bytea | NOT NULL | Unique verifier/hash; never raw token |
+| `guest_token_expires_at` | timestamptz | NOT NULL | Enforced on every read-back |
+| `guest_token_revoked_at` | timestamptz | NULL | Revocation |
+| `created_at` | timestamptz | NOT NULL; `now()` | UTC |
+| `updated_at` | timestamptz | NOT NULL; `now()` | Trusted trigger |
+
+Use a composite FK tying `(property_id, provider_profile_id)` to the unique pair on properties. Provider cannot alter guest-submitted content, property, recipient or token fields. Anonymous submit/read-back uses trusted server-side functions; no direct anon core-table writes. Raw token returned once, never logged. One current provider response; no response-history table.
+
+### 4.9 `verification_records`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `id` | uuid | NOT NULL; `gen_random_uuid()` | PK |
+| `provider_profile_id` | uuid | NOT NULL | FK to `provider_profiles(id)`; RESTRICT |
+| `verification_type` | text | NOT NULL | CHECK `individual` / `business`; must match provider type at submission |
+| `status` | text | NOT NULL; `pending` | CHECK `pending`, `action_required`, `verified`, `rejected`, `expired` |
+| `submitted_at` | timestamptz | NOT NULL; `now()` | Submission timestamp |
+| `reviewed_at` | timestamptz | NULL | Trusted reviewer timestamp |
+| `reviewed_by` | uuid | NULL | FK to `profiles(id)`; RESTRICT |
+| `provider_feedback` | text | NULL | Provider-visible only |
+| `internal_reviewer_notes` | text | NULL | Admin-private |
+| `evidence_objects` | jsonb | NOT NULL | Bounded array up to five non-sensitive object references/metadata; no document bytes or extracted contents |
+| `created_at` | timestamptz | NOT NULL; `now()` | UTC |
+| `updated_at` | timestamptz | NOT NULL; `now()` | Trusted trigger |
+
+Each submission is a separate row. Partial unique index permits at most one active `pending`/`action_required` submission per provider. Private bucket only; PDF/JPEG/PNG, 10 MiB each, max five per submission. A pending resubmission does not silently revoke a still-valid verified outcome.
+
+**Blocker before SQL:** define authoritative verification outcome/effective-date semantics and expiry representation. Batch 13 requires an explicit authoritative outcome and effective date, but the reviewed candidate column set does not yet define an unambiguous current-record/expiry model. Do not infer it from any historical verified row or add guessed columns.
+
+### 4.10 `reports`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `id` | uuid | NOT NULL; `gen_random_uuid()` | PK |
+| `property_id` | uuid | NULL | FK to `properties(id)`; RESTRICT |
+| `provider_profile_id` | uuid | NULL | FK to `provider_profiles(id)`; RESTRICT |
+| `reporter_profile_id` | uuid | NULL | FK to `profiles(id)`; NULL permits anonymous report |
+| `reason_code` | text | NOT NULL | CHECK seven approved reason codes |
+| `explanation` | text | NULL | Private |
+| `status` | text | NOT NULL; `new` | CHECK `new`, `under_review`, `action_required`, `resolved`, `dismissed` |
+| `reviewed_by` | uuid | NULL | FK to `profiles(id)`; RESTRICT |
+| `reviewed_at` | timestamptz | NULL | Trusted reviewer timestamp |
+| `internal_reviewer_notes` | text | NULL | Admin-private |
+| `created_at` | timestamptz | NOT NULL; `now()` | UTC |
+| `updated_at` | timestamptz | NOT NULL; `now()` | Trusted trigger |
+
+CHECK exactly one of `property_id` or `provider_profile_id` is populated. A report alone does not suspend a target. Reporter identity/contact and report content are not provider-visible.
+
+### 4.11 `admin_audit_logs`
+
+| Column | Type | Null/default | Rules and classification |
+|---|---|---|---|
+| `id` | uuid | NOT NULL; `gen_random_uuid()` | PK |
+| `actor_profile_id` | uuid | NOT NULL | FK to `profiles(id)`; RESTRICT |
+| `action` | text | NOT NULL | Stable namespaced action identifier |
+| `target_type` | text | NOT NULL | Approved target category; exact allowlist required |
+| `target_id` | uuid | NOT NULL | Typed target descriptor; polymorphic |
+| `context` | jsonb | NOT NULL; empty object | Strict non-sensitive allowlist; no secrets, tokens, document contents, guest contact or reporter identity |
+| `occurred_at` | timestamptz | NOT NULL; `now()` | UTC |
+
+Append-only; no API-role UPDATE/DELETE. Inserts only through trusted admin operation. Ordinary admin read is restricted to authorized administrators; mutation denied.
+
+## 5. Candidate index and constraint inventory
+
+- PKs on all tables; unique `provider_profiles(profile_id)`; unique `amenities(slug)`; unique `property_images(storage_path)`; composite PK `property_amenities(property_id, amenity_id)`.
+- Unique `properties(id, provider_profile_id)` to support the composite enquiry recipient FK.
+- Partial unique `property_images(property_id) WHERE is_primary`.
+- Partial unique `verification_records(provider_profile_id)` for status in (`pending`, `action_required`).
+- Unique index on `reservation_requests(guest_token_hash)`.
+- CHECK constraints for controlled values, paired/ranged coordinates, PGK-only currency, pricing basis/amount consistency, positive capacity/guest count, check-out after check-in, exactly one report target, and nonnegative display order.
+- Candidate access-path indexes from Batch 12: locations parent/type/active; properties provider/status, location/status and type/status; images property/order; enquiries provider/status/created and property/created; verification provider/submitted; reports status/created and target/status; audit actor/time and target/time.
+- Do not add full-text, GIN, geospatial or speculative indexes without query-plan evidence.
+
+## 6. Exact-definition blockers and safe dispositions
+
+These items are not silently filled by this package:
+
+1. **Verification authority and expiry:** define which verified submission is authoritative, effective-from/effective-until behavior, and how a valid prior outcome survives a pending resubmission.
+2. **Administrative hold:** define its trusted storage/authority mechanism and audit semantics without making it client-writable.
+3. **Public contact opt-in:** confirm whether nullable public contact fields alone represent opt-in, or whether explicit consent state/timestamp is required; no implicit copying.
+4. **Text and payload limits:** exact maximum lengths for user text, image alt text, guest message, provider response, report explanation and reviewer notes. These must be consistent between DB constraints and trusted endpoint validation.
+5. **Location source and uniqueness:** validate NSO dataset currency, coverage, identifiers and reuse terms before adding official codes or uniqueness assumptions.
+6. **Amenity seed data:** approve a small PNG accommodation catalogue before seed rows are added.
+7. **Admin audit allowlists:** finalize stable target types, action identifiers and safe context keys.
+8. **Storage public exposure:** explicitly retain public-object behavior with its known direct-URL limitation, or approve a private/signed/proxy alternative. The alternative changes the approved public-bucket direction.
+9. **Runtime boundary:** exact trusted Edge Function/runtime deployment and secret-management approach remains a separate operational design gate.
+10. **Retention:** no retention values or automated deletion jobs until qualified PNG legal/privacy review and an approved schedule.
+
+These are focused blockers. They do not authorize a twelfth table or reopen settled product decisions.
+
+## 7. I-0 acceptance and next work
+
+I-0 is complete only when:
+- a PR-only workflow has been reviewed for deployment isolation and least privilege;
+- the workflow pins the CLI/toolchain and starts an ephemeral local stack;
+- the actual local database reports PostgreSQL 17;
+- clean reset and existing generic guardrails run without any hosted credentials;
+- results and versions are recorded as PASS/FAIL/NOT RUN, never inferred.
+
+After I-0 passes and the blockers in Section 6 that affect schema are resolved, I-1 can create forward-only relational schema migrations on a separate implementation branch. I-1 must initially create tables/constraints/triggers only; no permissive API grants, RLS policies, Storage buckets, Auth settings, trusted anonymous operations or hosted changes are bundled into that first schema batch.
+
+## 8. Authorization boundary
+
+The owner has authorized local-only implementation preparation. This branch is limited to repository documentation and reviewable local engineering work. It does not authorize:
+- linking to or modifying hosted Supabase;
+- applying any migration to hosted CityHaus;
+- creating hosted tables, policies, buckets or functions;
+- changing hosted Auth, MFA, SMTP or secrets;
+- deployment, public release, paid services or destructive actions;
+- merging PR #2, this branch or any other preparation branch.
+
+Any future hosted operation and production deployment require separate explicit approval. A passing CI run does not imply merge or deployment approval.
