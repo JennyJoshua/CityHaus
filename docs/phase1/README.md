@@ -1,32 +1,40 @@
-# CityHaus Phase 1 — Supabase Database Foundation (preparation package)
+# CityHaus Phase 1 — Supabase Database Foundation
 
-Issue: #1 · Branch: `phase1/supabase-db-foundation` · Baseline: Database and Backend Specification v1.0 (**not available to the implementer**)
+Issue: #1 · Branch: `phase1/supabase-db-foundation` · Baseline: consolidated owner-approved Database and Backend Specification v1.0 reconstruction (Batches 1–13).
 
-## Status at a glance
+## Current status — 10 December 2026
+
+The owner has approved the retained specification and policy baseline. The original lost specification has not been recovered; the current v1.0 document is an explicitly identified reconstruction, now reconciled with the approved decisions.
 
 | Area | Status |
 |---|---|
-| Repository assessment | Done — `repository-assessment.md` |
-| Supabase directory + migration conventions | Done (no migrations yet) |
-| Schema decision register | Done — **needs owner answers** |
-| RLS policy matrix | Template only — blocked on decisions |
-| Security requirements | Done (known requirements only) |
-| Schema-agnostic security guardrails + harness | Done and executed locally |
-| Migrations for the 11 tables | **BLOCKED** — spec missing |
-| RLS policies, grants, storage policies | **BLOCKED** — spec missing |
-| Real CityHaus security tests (anon / A / B / admin) | **BLOCKED** — need schema |
-| Real Supabase local stack run, advisors | **NOT RUN** — no Docker; no test project provided |
-| Pull request | **NOT OPENED** — no GitHub credentials in the implementation environment |
+| Repository assessment and preparation package | Completed |
+| 11-table inventory and relationship baseline | Owner-approved |
+| Technical schema/security recommendations (Batch 12) | Owner-approved |
+| Outstanding policy decisions (Batch 13) | Owner-approved |
+| Consolidated specification and decision register | Reconciled in this PR |
+| Migration-ready exact SQL definitions | Engineering refinement and review required |
+| SQL migrations | Not created |
+| RLS policies and explicit grants | Not implemented |
+| Storage buckets/policies | Not implemented |
+| Trusted anonymous functions and admin operations | Not implemented |
+| CityHaus-specific anon/provider/admin security tests | Not implemented |
+| Supabase local stack | Not run; Docker unavailable in recorded preparation environment |
+| Hosted Supabase / deployment | Not selected, modified or deployed |
 
 ## Documents
 
-- `repository-assessment.md` — what exists in the repo and compatibility notes
-- `schema-decision-register.md` — missing columns/types/constraints/decisions
-- `security-requirements.md` — requirements stated in the handover and Issue #1
-- `rls-policy-matrix.md` — matrix template (anon, Provider A, Provider B, admin)
-- `test-strategy.md` — strategy, test-case register, what is executable now
-- `setup-and-validation.md` — migration conventions, how to run what exists
+- `repository-assessment.md` — repository and compatibility findings
+- `schema-decision-register.md` — historical questions reconciled with Batches 11–13
+- `security-requirements.md` — security requirements and test expectations
+- `rls-policy-matrix.md` — policy matrix template to complete against the implementation
+- `test-strategy.md` — test-case register and validation strategy
+- `setup-and-validation.md` — local migration conventions and validation instructions
+- `specification-reconciliation.md` — historical reconciliation plus final approval update
+- `../specifications/database-backend-specification-v1.0-draft.md` — consolidated owner-approved specification reconstruction
 
-## Rule for this phase
+## Authorization boundary
 
-No column, status value, moderation workflow, reservation structure, policy or grant has been invented. Anything not stated in the handover or Issue #1 is listed as UNDECIDED in the decision register.
+Specification approval is documentation approval only. It does not authorize implementation. Do not write/apply SQL migrations, RLS/grants, Storage policies, trusted functions, hosted Auth/SMTP configuration, hosted Supabase changes, deployment, paid services or destructive operations until separate explicit owner authorization is recorded. Hosted migrations and production deployment require separate approvals.
+
+Generic fixture self-tests do not prove CityHaus security. No CityHaus-specific behavioral test may be reported as passed until it runs against the actual CityHaus schema and trusted operations.
