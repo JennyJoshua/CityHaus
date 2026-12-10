@@ -124,7 +124,7 @@ Provider cannot set restricted account states or reopen a closed account. No pub
 | `created_at` | timestamptz | NOT NULL; `now()` | UTC |
 | `updated_at` | timestamptz | NOT NULL; `now()` | Trusted trigger |
 
-Public projection is limited to public display name, provider type label, public description and independently opted-in contact channels. Private account contacts, legal identity, verification internals and reviewer notes are excluded. Presence/null semantics for each contact channel must be consistent in API and UI; no automatic copying from private profile contacts.
+Public projection is limited to public display name, provider type label, public description and independently opted-in contact channels. For each channel, a provider explicitly populating its corresponding public field is the opt-in action; NULL means not published/opted out. Clearing the field revokes publication. The application must not copy private profile contacts into these fields automatically. Private account contacts, legal identity, verification internals and reviewer notes are excluded.
 
 ### 4.3 `locations`
 
@@ -176,7 +176,7 @@ The five-condition public predicate is mandatory: moderation approved; publicati
 
 The non-material allowlist is exactly the approved operational groups above. All unlisted fields, including title, description, category, location/locality, pricing/basis, capacity, amenities and all images, are material and trigger atomic hide/re-review.
 
-**Review note:** The exact representation of the administrative hold is not added as a speculative client-writable column. It must be selected as a trusted, auditable implementation mechanism (for example, a restricted property/provider control field) before SQL.
+**Hold representation:** Use the already approved trusted lifecycle states: property moderation `suspended` and provider account `suspended`. These are administrator-controlled and remove public eligibility. Do not add a second client-writable hold flag. Any separate hold mechanism would require a documented need and review.
 
 ### 4.5 `property_images`
 
@@ -262,7 +262,7 @@ Use a composite FK tying `(property_id, provider_profile_id)` to the unique pair
 
 Each submission is a separate row. Partial unique index permits at most one active `pending`/`action_required` submission per provider. Private bucket only; PDF/JPEG/PNG, 10 MiB each, max five per submission. A pending resubmission does not silently revoke a still-valid verified outcome.
 
-**Blocker before SQL:** define authoritative verification outcome/effective-date semantics and expiry representation. Batch 13 requires an explicit authoritative outcome and effective date, but the reviewed candidate column set does not yet define an unambiguous current-record/expiry model. Do not infer it from any historical verified row or add guessed columns.
+**Authoritative outcome rule:** determine the current outcome from the most recent *reviewed terminal submission* for that provider (status in `verified`, `rejected`, `expired`), ordered by `reviewed_at DESC, id DESC`. Pending/action-required submissions do not supersede a still-valid prior verified outcome. `reviewed_at` is the effective timestamp of the decision. Expiry is an explicit trusted transition to `expired`; no automatic time-based expiry period is introduced until a renewal period is approved. The query/helper implementing this rule must be centralized and tested. This avoids adding an unapproved verification table or guessed expiry column.
 
 ### 4.10 `reports`
 
@@ -312,16 +312,13 @@ Append-only; no API-role UPDATE/DELETE. Inserts only through trusted admin opera
 
 These items are not silently filled by this package:
 
-1. **Verification authority and expiry:** define which verified submission is authoritative, effective-from/effective-until behavior, and how a valid prior outcome survives a pending resubmission.
-2. **Administrative hold:** define its trusted storage/authority mechanism and audit semantics without making it client-writable.
-3. **Public contact opt-in:** confirm whether nullable public contact fields alone represent opt-in, or whether explicit consent state/timestamp is required; no implicit copying.
-4. **Text and payload limits:** exact maximum lengths for user text, image alt text, guest message, provider response, report explanation and reviewer notes. These must be consistent between DB constraints and trusted endpoint validation.
-5. **Location source and uniqueness:** validate NSO dataset currency, coverage, identifiers and reuse terms before adding official codes or uniqueness assumptions.
-6. **Amenity seed data:** approve a small PNG accommodation catalogue before seed rows are added.
-7. **Admin audit allowlists:** finalize stable target types, action identifiers and safe context keys.
-8. **Storage public exposure:** explicitly retain public-object behavior with its known direct-URL limitation, or approve a private/signed/proxy alternative. The alternative changes the approved public-bucket direction.
-9. **Runtime boundary:** exact trusted Edge Function/runtime deployment and secret-management approach remains a separate operational design gate.
-10. **Retention:** no retention values or automated deletion jobs until qualified PNG legal/privacy review and an approved schedule.
+1. **Text and payload limits:** exact maximum lengths for user text, image alt text, guest message, provider response, report explanation and reviewer notes. These must be consistent between DB constraints and trusted endpoint validation. Keep PostgreSQL fields as `text`; do not invent numeric limits.
+2. **Location source and uniqueness:** validate NSO dataset currency, coverage, identifiers and reuse terms before adding official codes or uniqueness assumptions.
+3. **Amenity seed data:** approve a small PNG accommodation catalogue before seed rows are added.
+4. **Admin audit allowlists:** finalize stable target types, action identifiers and safe context keys.
+5. **Storage public exposure:** explicitly retain public-object behavior with its known direct-URL limitation, or approve a private/signed/proxy alternative. The alternative changes the approved public-bucket direction.
+6. **Runtime boundary:** exact trusted Edge Function/runtime deployment and secret-management approach remains a separate operational design gate.
+7. **Retention:** no retention values or automated deletion jobs until qualified PNG legal/privacy review and an approved schedule.
 
 These are focused blockers. They do not authorize a twelfth table or reopen settled product decisions.
 
