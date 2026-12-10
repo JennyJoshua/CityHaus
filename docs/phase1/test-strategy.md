@@ -30,3 +30,24 @@ Tests run in a transaction as a superuser and switch role with `SET LOCAL ROLE` 
 | T-ADM-01..03 | Admin | Review/approve, reject forged user_metadata admin, audit actions | BLOCKED (D-ADMIN-01) |
 | T-STO-01 | all | Property image bucket policies; verification bucket private | NOT RUN |
 
+
+
+---
+
+## Owner-approved test scope update — 10 December 2026
+
+The administrator authorization direction is now owner-approved in Batches 9, 12 and 13. Administrator tests are **not blocked on an unresolved product decision**; they remain unimplemented until the trusted server-managed role source, bootstrap, TOTP MFA enforcement and session-revocation mechanics are engineered and available in a test environment.
+
+Required CityHaus-specific test groups include:
+
+- Anonymous: public allowlisted reads only; no private records; no direct core-table writes; trusted enquiry/report submission validation, rate limiting and bot controls.
+- Provider A/B: own-record access only; cross-provider read/write denial; cannot set owner, moderation, verification, admin or audit fields.
+- Public eligibility: each condition (moderation, publication, provider account, authoritative verification, administrative hold) independently hides a listing when false.
+- Re-verification: pending submission preserves a still-valid verified outcome unless a trusted admin applies an explicit hold.
+- Property edits: only the three approved operational edit groups bypass review; every unlisted/material field hides the listing pending review.
+- Guest token: entropy/one-time return, verifier-only storage, expiry, revocation, and no logging or predictable-ID access.
+- Administrator: forged user metadata rejected; missing MFA assurance rejected; valid trusted admin + MFA allowed; revoked role/session denied; privileged changes audited.
+- Storage: public listing images only; verification evidence private; cross-provider object access denied.
+- Audit: ordinary roles cannot update/delete audit events; trusted action and audit record remain consistent.
+
+The recorded 16/16 harness result is still generic-fixture evidence only. It is not a CityHaus security test result. Local Supabase stack and actual-schema tests remain unrun.
