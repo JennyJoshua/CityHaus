@@ -22,6 +22,6 @@ Drawn from the Phase 1 handover and Issue #1. "Guardrail" names the executed sch
 
 Guardrail notes: G08 flags unconditional `true` write policies and G10 flags RPC-callable functions for `anon`. Any deliberate exception must be documented and reviewed.
 
-## Unresolved authorization decisions
+## Authorization decisions reconciled through Batch 13
 
-D-ADMIN-01, D-PUBLIC-01, D-PROP-01/02, D-ENQ-01/02, D-VER-01, D-REP-01, D-AUD-01, D-STO-01 (see the decision register).
+The policy-level requirements for trusted administrator authorization, public provider fields, listing moderation/publication/eligibility, enquiries, verification, reports, audit and storage were approved in Batches 1–13 and are recorded in the consolidated specification. Exact implementation mechanics remain subject to engineering design and tests. In particular, choose one authoritative server-managed admin role source; re-check authorization and MFA assurance server-side; and never use user-editable metadata.
