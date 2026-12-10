@@ -1,0 +1,182 @@
+-- CityHaus core-schema assertions against the disposable local Supabase database.
+-- This file is run only by the PR CI workflow; never run against hosted projects.
+\set ON_ERROR_STOP on
+
+DO $$
+DECLARE
+  expected_tables text[] := ARRAY[
+    'profiles','provider_profiles','locations','properties','property_images',
+    'amenities','property_amenities','reservation_requests',
+    'verification_records','reports','admin_audit_logs'
+  ];
+  actual_tables text[];
+  t text;
+  p text;
+  v_user uuid := gen_random_uuid();
+  v_provider uuid := gen_random_uuid();
+  v_property uuid := gen_random_uuid();
+  v_location uuid := gen_random_uuid();
+  v_image uuid := gen_random_uuid();
+  v_amenity uuid := gen_random_uuid();
+  v_audit uuid := gen_random_uuid();
+  v_blocked boolean;
+BEGIN
+  SELECT array_agg(tablename ORDER BY tablename)
+    INTO actual_tables
+    FROM pg_tables
+   WHERE schemaname = 'public'
+     AND tablename = ANY(expected_tables);
+
+  IF actual_tables IS DISTINCT FROM (
+    SELECT array_agg(x ORDER BY x) FROM unnest(expected_tables) AS x
+  ) THEN
+    RAISE EXCEPTION 'Expected all 11 CityHaus core tables; found %', actual_tables;
+  END IF;
+
+  IF (SELECT count(*) FROM pg_tables WHERE schemaname='public'
+      AND tablename = ANY(expected_tables)) <> 11 THEN
+    RAISE EXCEPTION 'Expected exactly 11 core tables';
+  END IF;
+
+  FOREACH t IN ARRAY expected_tables LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_class c
+      JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='public' AND c.relname=t
+        AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity
+    ) THEN
+      RAISE EXCEPTION 'RLS is not both enabled and forced on public.%', t;
+    END IF;
+
+    FOREACH p IN ARRAY ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] LOOP
+      IF has_table_privilege('anon', format('public.%I',t), p)
+         OR has_table_privilege('authenticated', format('public.%I',t), p) THEN
+        RAISE EXCEPTION 'API role unexpectedly has % privilege on public.%', p, t;
+      END IF;
+    END LOOP;
+
+    IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename=t) THEN
+      RAISE EXCEPTION 'Unexpected client policy exists on public.% in closed-schema batch', t;
+    END IF;
+  END LOOP;
+
+  -- Confirm key relational constraints exist by their stable names.
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='reservation_requests_dates_check')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='reservation_requests_contact_required_check')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='reports_exactly_one_target_check')
+     OR NOT EXISTS (SELECT 1 FROM pg_class WHERE relname='property_images_one_primary_per_property_uidx')
+     OR NOT EXISTS (SELECT 1 FROM pg_class WHERE relname='verification_records_one_active_submission_uidx') THEN
+    RAISE EXCEPTION 'One or more expected integrity constraints/indexes are missing';
+  END IF;
+
+  -- Minimal valid fixture for exercising actual constraints and triggers.
+  INSERT INTO auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
+  VALUES (v_user, 'authenticated', 'authenticated',
+          'schema-test-' || v_user || '@example.invalid', '{}'::jsonb, '{}'::jsonb);
+  INSERT INTO public.profiles (id, display_name) VALUES (v_user, 'Schema Test');
+  INSERT INTO public.provider_profiles (id, profile_id, provider_type, public_display_name)
+  VALUES (v_provider, v_user, 'individual', 'Schema Test Provider');
+  INSERT INTO public.locations (id, name, location_type, parent_location_id)
+  VALUES (v_location, 'Schema Test Province', 'province', NULL);
+  INSERT INTO public.properties (
+    id, provider_profile_id, location_id, title, description, property_type,
+    price_amount, pricing_basis, capacity
+  ) VALUES (
+    v_property, v_provider, v_location, 'Schema Test Property',
+    'Temporary test fixture', 'guesthouse', 100, 'per_night', 2
+  );
+
+  -- updated_at must be maintained by the trigger, not caller-supplied values.
+  UPDATE public.profiles SET display_name='Schema Test Updated',
+    updated_at='2000-01-01 00:00:00+00' WHERE id=v_user;
+  IF (SELECT updated_at FROM public.profiles WHERE id=v_user) <> transaction_timestamp() THEN
+    RAISE EXCEPTION 'profiles.updated_at trigger did not replace caller timestamp';
+  END IF;
+
+  -- Reservation date ordering and at-least-one-contact checks must reject invalid rows.
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.reservation_requests (
+      property_id, provider_profile_id, guest_name, check_in, check_out,
+      guest_count, message, guest_token_hash, guest_token_expires_at
+    ) VALUES (
+      v_property, v_provider, 'No Contact', current_date, current_date + 1,
+      1, 'invalid fixture', gen_random_bytes(32), now() + interval '1 day'
+    );
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Reservation without guest contact was accepted'; END IF;
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.reservation_requests (
+      property_id, provider_profile_id, guest_name, guest_phone, check_in, check_out,
+      guest_count, message, guest_token_hash, guest_token_expires_at
+    ) VALUES (
+      v_property, v_provider, 'Bad Dates', '+67570000000', current_date + 1, current_date,
+      1, 'invalid fixture', gen_random_bytes(32), now() + interval '1 day'
+    );
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Reservation with check_out <= check_in was accepted'; END IF;
+
+  -- Exactly one report target is required.
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.reports (reason_code, explanation)
+    VALUES ('other', 'No target');
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Report without a target was accepted'; END IF;
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.reports (property_id, provider_profile_id, reason_code)
+    VALUES (v_property, v_provider, 'other');
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Report with two targets was accepted'; END IF;
+
+  -- At most one primary image per property.
+  INSERT INTO public.property_images (id, property_id, storage_path, alt_text, is_primary)
+  VALUES (v_image, v_property, 'schema-test/one.jpg', 'test image', true);
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.property_images (property_id, storage_path, alt_text, is_primary)
+    VALUES (v_property, 'schema-test/two.jpg', 'second test image', true);
+  EXCEPTION WHEN unique_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Second primary image was accepted'; END IF;
+
+  -- Only one pending/action_required verification submission per provider.
+  INSERT INTO public.verification_records (provider_profile_id, verification_type, status)
+  VALUES (v_provider, 'individual', 'pending');
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.verification_records (provider_profile_id, verification_type, status)
+    VALUES (v_provider, 'individual', 'action_required');
+  EXCEPTION WHEN unique_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Second active verification submission was accepted'; END IF;
+
+  -- Audit records reject both UPDATE and DELETE.
+  INSERT INTO public.admin_audit_logs (id, actor_profile_id, action, target_type, target_id)
+  VALUES (v_audit, v_user, 'schema_test', 'profile', v_user);
+
+  v_blocked := false;
+  BEGIN
+    UPDATE public.admin_audit_logs SET action='tampered' WHERE id=v_audit;
+  EXCEPTION WHEN OTHERS THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Audit-log UPDATE was accepted'; END IF;
+
+  v_blocked := false;
+  BEGIN
+    DELETE FROM public.admin_audit_logs WHERE id=v_audit;
+  EXCEPTION WHEN OTHERS THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Audit-log DELETE was accepted'; END IF;
+
+  RAISE NOTICE 'PASS: 11 core tables, forced RLS, closed API grants, no policies, core constraints, timestamp trigger and append-only audit behavior';
+END
+$$;
