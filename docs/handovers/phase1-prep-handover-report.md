@@ -60,3 +60,16 @@ These results demonstrate the test harness works. They are **not** evidence that
 ## Boundary confirmation
 
 No hosted Supabase project was created, selected or contacted; no migration applied remotely; no deployment; `main` untouched; no app code changed; no paid service introduced. Findings about existing app issues (missing `expo-image-picker` dependency, README/structure mismatch) are reported only.
+
+
+---
+
+## Owner approval update — 10 December 2026
+
+The earlier report accurately records the preparation environment and what was executed at that time. The reconstructed Database and Backend Specification v1.0 has since been reconciled with owner-approved Batches 1–13 and its consolidated approval baseline is recorded in `docs/specifications/database-backend-specification-v1.0-draft.md`. The original lost source document is still not claimed to have been recovered.
+
+The owner has approved the specification and policy baseline for documentation. This does **not** authorize implementation. The 11 core tables, technical baseline, public provider allowlist, listing eligibility, anonymous trusted-write boundary, guest-token handling and administrator safeguards are now defined at the approved policy level.
+
+Still not implemented or tested against a CityHaus schema: migrations, CityHaus RLS/grants, Storage policies, trusted functions, Auth/MFA enforcement, administrator workflows and CityHaus-specific behavioral tests. The generic fixture test results above remain harness-only evidence. The Docker/Supabase local stack was not run. PostgreSQL 17 compatibility remains unverified because the recorded guardrail execution used PostgreSQL 16.15.
+
+The former "Needed from the owner" list is historical and is superseded by the approval record above. The next gate is a separately authorized implementation plan and reviewable implementation PR. No hosted Supabase, deployment, paid service or destructive action has been authorized.
