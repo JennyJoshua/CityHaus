@@ -31,12 +31,15 @@ jobs:
           version: 3.5.0
 
       - name: Verify CLI version
+        shell: bash
         run: |
-          supabase --version
-          test "$(supabase --version)" = "2.5.0" && {
-            echo "::error::Unexpected Supabase CLI version"
-            exit 1
-          } || true
+          set -euo pipefail
+          cli_version="$(supabase --version)"
+          echo "Supabase CLI: $cli_version"
+          case "$cli_version" in
+            *3.5.0*) ;;
+            *) echo "::error::Expected Supabase CLI 3.5.0, received: $cli_version"; exit 1 ;;
+          esac
 
       - name: Start disposable local Supabase stack
         run: supabase start
