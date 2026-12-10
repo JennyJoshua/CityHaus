@@ -203,6 +203,17 @@ Storage policies must validate object ownership/path against the authenticated p
 
 Object deletion is not an ordinary cascading database delete. Upload failure, replacement, moderation removal and cleanup must have retryable, auditable orphan handling. Retention and backup disposal remain blocked on the approved legal/privacy schedule.
 
+### 7.1 Public-bucket eligibility limitation — mandatory design review
+
+The approved baseline calls for a public `property-images` bucket, while also requiring unpublished, suspended or otherwise ineligible listings to disappear from public discovery. These are not identical controls: a Supabase public bucket serves an object to anyone who has its URL and does not use Storage SELECT RLS to re-check current property eligibility. Hiding a listing in a view does not revoke a previously known public object URL, and cache behavior can extend exposure.
+
+Before implementing Storage, the implementation review must explicitly choose and test one of these approaches:
+
+1. **Preserve the approved public bucket:** treat listing images as public assets once uploaded; ensure no private/verification material is ever placed there; remove or replace objects when a listing becomes ineligible, with documented cache/CDN behavior and retryable cleanup. This does not provide immediate authorization revocation for an already-known URL.
+2. **Require access-time eligibility enforcement:** use a private bucket and short-lived signed URLs or a trusted image-delivery proxy that re-checks current eligibility. This changes the previously approved public-bucket direction and therefore requires explicit owner approval before implementation.
+
+Do not claim that RLS on a public bucket prevents direct reads. Do not upload real provider images until the chosen exposure behavior is approved and tested. The same distinction must appear in the security test report.
+
 ## 8. CityHaus-specific test plan and acceptance evidence
 
 The existing 16/16 identity harness and G01–G10 fixture checks prove only that generic test scaffolding operates. They are not CityHaus security evidence. Acceptance requires tests against the actual CityHaus schema, actual RLS/grants, actual trusted operations and local Storage.
