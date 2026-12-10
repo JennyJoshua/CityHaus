@@ -190,3 +190,41 @@ The candidate fields and table responsibilities are documented in specification 
 Batch 10's account lifecycle/privacy/retention direction is fully owner-approved; exact retention periods and PNG legal interpretations remain open and require appropriate review.
 
 This is documentation-only approval. No migrations, RLS/grant implementation, hosted Supabase changes, storage buckets/policies, Auth configuration changes, deployment, paid services, destructive actions or PR merge are authorized.
+
+
+---
+
+## 9. Batch 11–13 reconciliation — owner-approved decisions (10 December 2026)
+
+The historical OPEN/UNDECIDED entries above are superseded wherever the following later approvals expressly resolve them. The retained authoritative details are in `docs/phase1/batch-12-schema-security-review.md`, `docs/phase1/batch-13-schema-freeze-decisions.md`, and the consolidated approval addendum in the Database and Backend Specification v1.0.
+
+### Batch 11 — core schema baseline
+
+- Exactly 11 core tables: profiles, provider_profiles, locations, properties, property_images, amenities, property_amenities, reservation_requests, verification_records, reports, admin_audit_logs.
+- Approved relationships, one provider profile per Auth account, private/public data separation, ownership derivation, exactly-one report target, historical audit target descriptor and restrictive history-sensitive deletion.
+- No extra core table.
+
+### Batch 12 — technical recommendations
+
+- Approved UUID/UTC conventions, CHECK constraints for controlled states, explicit FK constraints and restrictive delete defaults, indexes, narrow public projections, explicit grants/RLS, server-trusted ownership, anonymous write boundary, hashed guest tokens, protected administrator authorization/MFA and required CityHaus-specific security tests.
+- No SQL or hosted implementation is authorized by this approval.
+
+### Batch 13 — product/security defaults
+
+- Public provider fields limited to display name, provider type label, public description and independently opt-in/revocable phone/email/WhatsApp channels; private identity, contact and verification details excluded.
+- Public listings require approved moderation, active publication, active provider account, verified authoritative provider outcome and no administrative hold.
+- Pending re-verification does not silently revoke a still-valid verified outcome; explicit admin suspension remains possible.
+- Only availability notes, check-in/check-out instructions and operational contact instructions are non-material edits. All unlisted fields default to material and trigger review/hiding.
+- Anonymous enquiry/report writes and guest-token issuance use a trusted server-side boundary; no direct anonymous core-table writes.
+- NSO administrative hierarchy is preferred only after source/coverage/identifier/reuse validation; otherwise use provenance-recorded admin curation.
+- First administrator bootstrap is one-time, owner-controlled, server-side, short-lived, audited and immediately retired; TOTP MFA precedes privileged operations.
+- Retention periods must not be guessed; qualified PNG legal/privacy review and a category schedule are pre-commercial-launch gates.
+- Guest token is high entropy, returned once, stored as verifier/hash only, expiring/revocable and never logged; no insecure lookup recovery.
+- One current enquiry response; constrained provider transitions; admin spam/intervention is trusted and audited.
+- Admin authorization source selected as one authoritative private mapping or protected server claim; server re-checks authorization and MFA assurance for each privileged action.
+- Amenities start as a small reviewed, stable-slug, administrator-managed catalogue.
+
+### Still open / release gates
+
+Exact retention periods and legal/privacy basis; NSO dataset validation; production SMTP selection/deliverability/cost; trusted function runtime and secret handling; exact Auth MFA/session revocation; account closure/recovery/appeals; licensing clearance; and migration-level details such as monetary precision, date/time semantics, verification cardinality/current-record rule, FK actions, indexes and storage cleanup. No guessed defaults.
+
