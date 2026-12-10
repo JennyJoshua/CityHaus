@@ -1,12 +1,16 @@
 # CityHaus Phase 1 — Supabase Database Foundation
 
-**Status:** Authorized for implementation  
+**Status:** Specification baseline owner-approved; implementation NOT YET AUTHORIZED  
 **Baseline:** CityHaus Database Specification v1.0  
 **Target repository:** `JennyJoshua/CityHaus`  
 **Working branch:** `phase1/supabase-db-foundation`  
 **Target base:** `main`
 
-## Owner-approved scope
+## Proposed implementation scope — separate authorization required
+
+The owner has approved the consolidated Phase 1 schema baseline for documentation. This handover is not an implementation authorization. Do not write or apply migrations, RLS/grants, Storage policies or hosted configuration until a separate explicit implementation authorization is recorded.
+
+## Proposed implementation deliverables
 
 Implement the database foundation only. Do not integrate Supabase into the Expo application in this phase.
 
