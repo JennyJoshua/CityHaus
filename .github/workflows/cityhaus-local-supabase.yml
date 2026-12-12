@@ -15,7 +15,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: cityhaus-local-supabase-${{ github.event.pull_request.number }}
+  # workflow_dispatch has no pull_request number; use the ref as a safe fallback.
+  group: cityhaus-local-supabase-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
