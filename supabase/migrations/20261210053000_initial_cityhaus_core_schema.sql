@@ -62,7 +62,8 @@ create table public.provider_profiles (
   public_whatsapp text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint provider_profiles_id_profile_id_unique unique (id, profile_id)
+  constraint provider_profiles_id_profile_id_unique unique (id, profile_id),
+  constraint provider_profiles_id_type_unique unique (id, provider_type)
 );
 
 -- 3. locations
@@ -144,7 +145,7 @@ create table public.properties (
     check (
       (pricing_basis = 'quote_on_request' and price_amount is null)
       or
-      (pricing_basis <> 'quote_on_request' and price_amount > 0)
+      (pricing_basis <> 'quote_on_request' and price_amount is not null and price_amount > 0)
     ),
   constraint properties_id_provider_profile_id_unique
     unique (id, provider_profile_id)
@@ -249,8 +250,7 @@ create index reservation_requests_property_created_idx
 -- 9. verification_records
 create table public.verification_records (
   id uuid primary key default gen_random_uuid(),
-  provider_profile_id uuid not null
-    references public.provider_profiles(id) on delete restrict on update restrict,
+  provider_profile_id uuid not null,
   verification_type text not null
     constraint verification_records_type_check
     check (verification_type in ('individual','business')),
@@ -267,7 +267,11 @@ create table public.verification_records (
     constraint verification_records_evidence_array_check
     check (jsonb_typeof(evidence_objects) = 'array' and jsonb_array_length(evidence_objects) <= 5),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint verification_records_provider_type_fk
+    foreign key (provider_profile_id, verification_type)
+    references public.provider_profiles(id, provider_type)
+    on delete restrict on update restrict
 );
 
 create index verification_records_provider_submitted_idx
