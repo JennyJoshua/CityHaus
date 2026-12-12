@@ -1,6 +1,6 @@
 # CityHaus I-0 — Environment Compatibility and Exact Schema Definition Review
 
-**Status:** Local-only engineering preparation; review draft  
+**Status:** I-0 environment validation PASS; I-1 closed core schema implemented and locally verified  
 **Baseline:** Owner-approved Batches 1–13 and Batch 14 implementation-readiness plan  
 **Parent:** `phase1/supabase-db-foundation`  
 **Scope:** Environment evidence and exact schema-definition review only  
@@ -8,7 +8,7 @@
 
 ## 1. Purpose and result
 
-This package begins I-0 and prepares the I-1 relational-schema implementation without silently filling unresolved product or security decisions.
+This record documents the completed I-0 environment validation and the I-1 closed-schema implementation. Unresolved product, security and data-governance decisions remain explicitly outside this batch.
 
 The approved inventory remains exactly 11 core tables:
 
@@ -26,23 +26,23 @@ The approved inventory remains exactly 11 core tables:
 
 Supporting views, indexes, constraints, triggers, functions and Storage objects do not expand this inventory.
 
-**Current I-0 result: NOT VALIDATED.** The repository configuration targets PostgreSQL 17, but the recorded preparation environment ran PostgreSQL 16.15. Docker and the Supabase local stack were not started, and no Supabase CLI compatibility run was recorded. The newly created hosted CityHaus project reports PostgreSQL 17.12; that confirms the hosted engine version only and is not evidence that the local toolchain or migrations work. The PR-only compatibility workflow is present on this PR's target preparation branch so GitHub can execute it; no workflow or code was added to `main`.
+**I-0 result: PASS. I-1 local schema validation: PASS.** GitHub Actions run #11 completed successfully on 2026-12-12 against commit `805da4fe29009c1ee153f68a6b9c57e7aa494319`. The workflow installed the pinned Supabase CLI 3.5.0, started a disposable local Supabase stack, reset the local database from repository migrations, asserted PostgreSQL 17, executed the CityHaus core schema assertions, captured stack status and stopped the stack. The database reported PostgreSQL 17.12. This is local CI evidence, not a hosted database test. No workflow or code was added to `main`.
 
 ## 2. Environment compatibility register
 
 | Component | Required/target | Evidence available | Result |
 |---|---|---|---|
-| PostgreSQL major | 17 | Hosted CityHaus reports PostgreSQL 17.12. Local preparation tests used 16.15. | Local NOT VALIDATED |
-| Supabase CLI | Pinned, reproducible version | No successful local-stack run or version record found. | NOT VALIDATED |
-| Docker Engine | Supported local container runtime | Docker was unavailable in the recorded preparation environment. | NOT AVAILABLE in prior environment |
-| Supabase local stack | Disposable local instance | No `supabase start` / `supabase db reset` evidence. | NOT RUN |
-| Migration engine | Clean apply and deterministic reset | No CityHaus migration files exist; migration directory contains only `.gitkeep`. | NOT RUN |
-| Database tests | pgTAP plus CityHaus-specific authorization tests | Generic guardrail/identity harness exists, but it is not CityHaus schema evidence. | NOT RUN against CityHaus |
+| PostgreSQL major | 17 | GitHub Actions run #11 asserted PostgreSQL 17.12 in the disposable local stack. | PASS |
+| Supabase CLI | Pinned, reproducible version | Supabase CLI 3.5.0 installed and version-checked in run #11. | PASS |
+| Docker Engine | Supported local container runtime | GitHub-hosted runner successfully started the disposable Supabase containers in run #11. | PASS on CI runner; not a claim about Android local runtime |
+| Supabase local stack | Disposable local instance | Stack startup, clean `supabase db reset`, status capture and shutdown all passed in run #11. | PASS |
+| Migration engine | Clean apply and deterministic reset | Initial core migration applied successfully during clean local reset in run #11. | PASS |
+| Database tests | CityHaus-specific structural assertions | `supabase/tests/schema/core_schema_assertions.sql` passed in run #11, including location hierarchy and core integrity checks. Authorization tests remain a later gate. | PASS for structural schema assertions |
 | Storage tests | Local Supabase Storage | No buckets or policies implemented. | NOT RUN |
 
 ### 2.1 Required local-only validation environment
 
-Because the owner works Android-first and does not have a local PC/Docker workflow, the practical validation route should be a GitHub-hosted ephemeral runner, subject to a reviewed workflow design.
+Because the owner works Android-first, validation is performed on a GitHub-hosted ephemeral runner. The implemented workflow has now completed successfully in run #11.
 
 The runner must:
 - use an ephemeral GitHub-hosted Linux runner;
@@ -55,7 +55,7 @@ The runner must:
 - run for pull requests only, with least-privilege workflow permissions;
 - publish concise test summaries and retain diagnostic logs as workflow artifacts where safe.
 
-Before adding a workflow, inspect existing repository workflows and deployment triggers to prove that a PR test cannot trigger a production deploy. If that cannot be established, do not add or run the workflow until the trigger boundary is corrected and reviewed.
+The current workflow is limited to disposable local database validation; it contains no hosted project link, production credentials or deployment job. Keep this separation intact in future edits.
 
 A GitHub runner can validate the committed code in an ephemeral environment; it does not establish that the owner's phone can run Docker locally. The result must be described accurately.
 
@@ -322,16 +322,13 @@ These items are not silently filled by this package:
 
 These are focused blockers. They do not authorize a twelfth table or reopen settled product decisions.
 
-## 7. I-0 acceptance and next work
+## 7. I-0 acceptance and I-1 result
 
-I-0 is complete only when:
-- a PR-only workflow has been reviewed for deployment isolation and least privilege;
-- the workflow pins the CLI/toolchain and starts an ephemeral local stack;
-- the actual local database reports PostgreSQL 17;
-- clean reset and existing generic guardrails run without any hosted credentials;
-- results and versions are recorded as PASS/FAIL/NOT RUN, never inferred.
+I-0 acceptance criteria are satisfied by run #11: the workflow is isolated to a disposable local stack, pins Supabase CLI 3.5.0, confirms PostgreSQL 17.12, cleanly applies the migration, runs the structural assertions and shuts down the stack.
 
-After I-0 passes and the blockers in Section 6 that affect schema are resolved, I-1 can create forward-only relational schema migrations on a separate implementation branch. I-1 must initially create tables/constraints/triggers only; no permissive API grants, RLS policies, Storage buckets, Auth settings, trusted anonymous operations or hosted changes are bundled into that first schema batch.
+I-1 has implemented the exact 11-table closed core schema with foreign keys, checks, indexes, timestamp triggers, append-only audit-log protection and the Province → District → LLG → Ward hierarchy trigger. RLS is enabled and forced on all 11 tables; `anon` and `authenticated` table privileges are revoked and no client policies are present. The complete local schema assertion script passed in CI #11.
+
+The next engineering gate is a focused cross-table and lifecycle integrity review. It must distinguish mechanical integrity rules from unresolved product workflow decisions. Access-control policies, trusted anonymous operations, administrator authorization, Storage and Auth remain separate design and test gates.
 
 ## 8. Authorization boundary
 
