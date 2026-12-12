@@ -192,6 +192,53 @@ BEGIN
   END;
   IF NOT v_blocked THEN RAISE EXCEPTION 'Partial provider response metadata was accepted'; END IF;
 
+  -- Review actor and timestamp metadata must be supplied together.
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.properties (
+      provider_profile_id, location_id, title, description, property_type,
+      price_amount, pricing_basis, capacity, reviewed_at
+    ) VALUES (
+      v_provider, v_location, 'Unpaired Property Review', 'invalid fixture', 'guesthouse',
+      100, 'per_night', 2, now()
+    );
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Property review timestamp without reviewer was accepted'; END IF;
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.verification_records (
+      provider_profile_id, verification_type, status, reviewed_at
+    ) VALUES (v_provider, 'individual', 'verified', now());
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Verification review timestamp without reviewer was accepted'; END IF;
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.reports (property_id, reason_code, reviewed_at)
+    VALUES (v_property, 'other', now());
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Report review timestamp without reviewer was accepted'; END IF;
+
+  -- Provider response, responding profile and response timestamp form one record.
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.reservation_requests (
+      property_id, provider_profile_id, guest_name, guest_phone,
+      check_in, check_out, guest_count, message, guest_token_hash,
+      guest_token_expires_at, provider_response
+    ) VALUES (
+      v_property, v_provider, 'Response Pair Test', '+67570000000',
+      current_date, current_date + 1, 1, 'invalid fixture',
+      decode(repeat('cd', 32), 'hex'), now() + interval '1 day', 'Please contact us'
+    );
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Unpaired reservation response metadata was accepted'; END IF;
+
   -- Exactly one report target is required.
   v_blocked := false;
   BEGIN
