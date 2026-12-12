@@ -235,6 +235,8 @@ create table public.properties (
       or
       (pricing_basis <> 'quote_on_request' and price_amount is not null and price_amount > 0)
     ),
+  constraint properties_review_actor_consistency_check
+    check ((reviewed_at is null) = (reviewed_by is null)),
   constraint properties_id_provider_profile_id_unique
     unique (id, provider_profile_id)
 );
@@ -327,7 +329,13 @@ create table public.reservation_requests (
     check (guest_email is not null or guest_phone is not null),
   constraint reservation_requests_dates_check check (check_out > check_in),
   constraint reservation_requests_token_expiry_check
-    check (guest_token_expires_at > created_at)
+    check (guest_token_expires_at > created_at),
+  constraint reservation_requests_response_fields_consistency_check
+    check ((provider_response is not null) = (response_by_profile_id is not null)
+       and (provider_response is not null) = (responded_at is not null)),
+  constraint reservation_requests_responded_status_check
+    check (status <> 'responded' or
+      (provider_response is not null and response_by_profile_id is not null and responded_at is not null))
 );
 
 create index reservation_requests_provider_status_created_idx
@@ -359,7 +367,9 @@ create table public.verification_records (
   constraint verification_records_provider_type_fk
     foreign key (provider_profile_id, verification_type)
     references public.provider_profiles(id, provider_type)
-    on delete restrict on update restrict
+    on delete restrict on update restrict,
+  constraint verification_records_review_actor_consistency_check
+    check ((reviewed_at is null) = (reviewed_by is null))
 );
 
 create index verification_records_provider_submitted_idx
@@ -395,7 +405,9 @@ create table public.reports (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint reports_exactly_one_target_check
-    check ((property_id is not null) <> (provider_profile_id is not null))
+    check ((property_id is not null) <> (provider_profile_id is not null)),
+  constraint reports_review_actor_consistency_check
+    check ((reviewed_at is null) = (reviewed_by is null))
 );
 
 create index reports_status_created_idx on public.reports (status, created_at desc);
