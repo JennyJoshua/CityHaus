@@ -3,6 +3,13 @@ name: CityHaus local Supabase compatibility
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - implementation/i0-environment-schema-definition
+    paths:
+      - "supabase/**"
+      - ".github/workflows/cityhaus-local-supabase.yml"
+      - "docs/phase1/i0-environment-and-schema-definition-review.md"
   pull_request:
     branches:
       - phase1/supabase-db-foundation
