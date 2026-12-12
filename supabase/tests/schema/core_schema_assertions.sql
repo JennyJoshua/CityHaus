@@ -148,6 +148,29 @@ BEGIN
   END;
   IF NOT v_blocked THEN RAISE EXCEPTION 'Second primary image was accepted'; END IF;
 
+  -- A priced listing must have a strictly positive non-NULL price.
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.properties (
+      provider_profile_id, location_id, title, description, property_type,
+      price_amount, pricing_basis, capacity
+    ) VALUES (
+      v_provider, v_location, 'Missing Price', 'invalid fixture', 'guesthouse',
+      NULL, 'per_night', 2
+    );
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Priced property with NULL price was accepted'; END IF;
+
+  -- Verification type must match the provider's registered type.
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.verification_records (provider_profile_id, verification_type, status)
+    VALUES (v_provider, 'business', 'pending');
+  EXCEPTION WHEN foreign_key_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Mismatched provider/verification type was accepted'; END IF;
+
   -- Only one pending/action_required verification submission per provider.
   INSERT INTO public.verification_records (provider_profile_id, verification_type, status)
   VALUES (v_provider, 'individual', 'pending');
