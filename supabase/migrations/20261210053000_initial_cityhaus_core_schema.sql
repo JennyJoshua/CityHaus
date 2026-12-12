@@ -96,7 +96,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog
-as $
+as $$
 declare
   v_expected_parent_type text;
   v_parent_type text;
@@ -168,7 +168,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 revoke all on function private.validate_location_hierarchy() from public, anon, authenticated;
 
 create trigger locations_validate_hierarchy
