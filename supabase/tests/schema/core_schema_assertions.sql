@@ -16,6 +16,9 @@ DECLARE
   v_provider uuid := gen_random_uuid();
   v_property uuid := gen_random_uuid();
   v_location uuid := gen_random_uuid();
+  v_district uuid := gen_random_uuid();
+  v_llg uuid := gen_random_uuid();
+  v_ward uuid := gen_random_uuid();
   v_image uuid := gen_random_uuid();
   v_amenity uuid := gen_random_uuid();
   v_audit uuid := gen_random_uuid();
@@ -78,6 +81,43 @@ BEGIN
   VALUES (v_provider, v_user, 'individual', 'Schema Test Provider');
   INSERT INTO public.locations (id, name, location_type, parent_location_id)
   VALUES (v_location, 'Schema Test Province', 'province', NULL);
+
+  -- Valid Province -> District -> LLG -> Ward hierarchy is accepted.
+  INSERT INTO public.locations (id, name, location_type, parent_location_id)
+  VALUES (v_district, 'Schema Test District', 'district', v_location);
+  INSERT INTO public.locations (id, name, location_type, parent_location_id)
+  VALUES (v_llg, 'Schema Test LLG', 'llg', v_district);
+  INSERT INTO public.locations (id, name, location_type, parent_location_id)
+  VALUES (v_ward, 'Schema Test Ward', 'ward', v_llg);
+
+  -- A child cannot skip an administrative level.
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.locations (name, location_type, parent_location_id)
+    VALUES ('Invalid LLG', 'llg', v_location);
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'LLG with Province parent was accepted'; END IF;
+
+  -- A non-root administrative location cannot be parentless.
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.locations (name, location_type, parent_location_id)
+    VALUES ('Parentless District', 'district', NULL);
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Parentless District was accepted'; END IF;
+
+  -- Retyping a parent cannot silently invalidate its existing descendants.
+  v_blocked := false;
+  BEGIN
+    UPDATE public.locations
+       SET location_type='province', parent_location_id=NULL
+     WHERE id=v_district;
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Retyping a parent with incompatible children was accepted'; END IF;
+
   INSERT INTO public.properties (
     id, provider_profile_id, location_id, title, description, property_type,
     price_amount, pricing_basis, capacity
@@ -200,6 +240,6 @@ BEGIN
   END;
   IF NOT v_blocked THEN RAISE EXCEPTION 'Audit-log DELETE was accepted'; END IF;
 
-  RAISE NOTICE 'PASS: 11 core tables, forced RLS, closed API grants, no policies, core constraints, timestamp trigger and append-only audit behavior';
+  RAISE NOTICE 'PASS: 11 core tables, forced RLS, closed API grants, location hierarchy, core constraints, timestamp trigger and append-only audit behavior';
 END
 $$;
