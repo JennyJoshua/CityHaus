@@ -66,6 +66,11 @@ BEGIN
   -- Confirm key relational constraints exist by their stable names.
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='reservation_requests_dates_check')
      OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='reservation_requests_contact_required_check')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='reservation_requests_response_fields_consistency_check')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='reservation_requests_responded_status_check')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='properties_review_actor_consistency_check')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='verification_records_review_actor_consistency_check')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='reports_review_actor_consistency_check')
      OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='reports_exactly_one_target_check')
      OR NOT EXISTS (SELECT 1 FROM pg_class WHERE relname='property_images_one_primary_per_property_uidx')
      OR NOT EXISTS (SELECT 1 FROM pg_class WHERE relname='verification_records_one_active_submission_uidx') THEN
@@ -160,6 +165,33 @@ BEGIN
   END;
   IF NOT v_blocked THEN RAISE EXCEPTION 'Reservation with check_out <= check_in was accepted'; END IF;
 
+  -- Provider response content, actor and timestamp must be recorded together.
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.reservation_requests (
+      property_id, provider_profile_id, guest_name, guest_phone, check_in, check_out,
+      guest_count, message, status, provider_response, guest_token_hash, guest_token_expires_at
+    ) VALUES (
+      v_property, v_provider, 'Partial Response', '+67570000000', current_date, current_date + 1,
+      1, 'invalid fixture', 'responded', 'Please contact us', decode(repeat('cd', 32), 'hex'), now() + interval '1 day'
+    );
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Responded request without response actor/timestamp was accepted'; END IF;
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.reservation_requests (
+      property_id, provider_profile_id, guest_name, guest_phone, check_in, check_out,
+      guest_count, message, status, responded_at, guest_token_hash, guest_token_expires_at
+    ) VALUES (
+      v_property, v_provider, 'Partial Response', '+67570000000', current_date, current_date + 1,
+      1, 'invalid fixture', 'viewed', now(), decode(repeat('ef', 32), 'hex'), now() + interval '1 day'
+    );
+  EXCEPTION WHEN check_violation THEN v_blocked := true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'Partial provider response metadata was accepted'; END IF;
+
   -- Exactly one report target is required.
   v_blocked := false;
   BEGIN
@@ -240,6 +272,6 @@ BEGIN
   END;
   IF NOT v_blocked THEN RAISE EXCEPTION 'Audit-log DELETE was accepted'; END IF;
 
-  RAISE NOTICE 'PASS: 11 core tables, forced RLS, closed API grants, location hierarchy, core constraints, timestamp trigger and append-only audit behavior';
+  RAISE NOTICE 'PASS: 11 core tables, forced RLS, closed API grants, location hierarchy, lifecycle metadata consistency, core constraints, timestamp trigger and append-only audit behavior';
 END
 $$;
