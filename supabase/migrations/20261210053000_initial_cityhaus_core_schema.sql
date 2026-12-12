@@ -89,6 +89,94 @@ create table public.locations (
 create index locations_parent_type_active_idx
   on public.locations (parent_location_id, location_type, is_active);
 
+-- Validate the Papua New Guinea administrative hierarchy. Strictly descending
+-- parent types also make cycles impossible (province -> district -> llg -> ward).
+create or replace function private.validate_location_hierarchy()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $
+declare
+  v_expected_parent_type text;
+  v_parent_type text;
+  v_expected_child_type text;
+begin
+  v_expected_parent_type := case new.location_type
+    when 'province' then null
+    when 'district' then 'province'
+    when 'llg' then 'district'
+    when 'ward' then 'llg'
+    else null
+  end;
+
+  if new.location_type = 'province' then
+    if new.parent_location_id is not null then
+      raise exception 'A province must be a root location'
+        using errcode = '23514', constraint = 'locations_hierarchy_check';
+    end if;
+  else
+    if new.parent_location_id is null then
+      raise exception 'A % location must have a % parent',
+        new.location_type, v_expected_parent_type
+        using errcode = '23514', constraint = 'locations_hierarchy_check';
+    end if;
+
+    select parent.location_type
+      into v_parent_type
+      from public.locations as parent
+     where parent.id = new.parent_location_id
+     for share;
+
+    if not found then
+      raise exception 'Parent location does not exist'
+        using errcode = '23503', constraint = 'locations_hierarchy_parent_fkey';
+    end if;
+
+    if v_parent_type is distinct from v_expected_parent_type then
+      raise exception 'A % location must be parented by a %, not a %',
+        new.location_type, v_expected_parent_type, v_parent_type
+        using errcode = '23514', constraint = 'locations_hierarchy_check';
+    end if;
+  end if;
+
+  -- Do not retype a parent while its existing children would become invalid.
+  if tg_op = 'UPDATE' and new.location_type is distinct from old.location_type then
+    v_expected_child_type := case new.location_type
+      when 'province' then 'district'
+      when 'district' then 'llg'
+      when 'llg' then 'ward'
+      when 'ward' then null
+      else null
+    end;
+
+    perform 1
+      from public.locations as child
+     where child.parent_location_id = new.id
+     for share;
+
+    if exists (
+      select 1
+        from public.locations as child
+       where child.parent_location_id = new.id
+         and child.location_type is distinct from v_expected_child_type
+    ) then
+      raise exception 'Changing this location type would invalidate its children'
+        using errcode = '23514', constraint = 'locations_hierarchy_children_check';
+    end if;
+  end if;
+
+  return new;
+end;
+$;
+revoke all on function private.validate_location_hierarchy() from public, anon, authenticated;
+
+create trigger locations_validate_hierarchy
+before insert or update of location_type, parent_location_id
+on public.locations
+for each row execute function private.validate_location_hierarchy();
+
+
 -- 4. properties
 create table public.properties (
   id uuid primary key default gen_random_uuid(),
